@@ -1104,6 +1104,9 @@ summary::-webkit-details-marker {
   font-size: 11px;
   line-height: 1.7;
 }
+.operation-detail > .button {
+  margin-inline: 23px;
+}
 .operation-error {
   color: #b16a4e;
 }
@@ -1209,6 +1212,9 @@ summary::-webkit-details-marker {
   padding: 27px;
   border-top: 1px solid #e9eee3;
 }
+.setup-step > div {
+  min-width: 0;
+}
 .step-number {
   width: 34px;
   height: 34px;
@@ -1239,12 +1245,14 @@ summary::-webkit-details-marker {
 }
 .setup-step p.tiny {
   font-size: 10px;
+  overflow-wrap: anywhere;
 }
 .setup-step .text-btn {
   margin-top: 10px;
 }
 .setup-checks {
   display: flex;
+  flex-wrap: wrap;
   gap: 7px;
   margin-top: 14px;
 }
@@ -1619,9 +1627,6 @@ dialog p {
   .setup-step {
     padding: 20px;
     gap: 14px;
-  }
-  .setup-checks {
-    flex-wrap: wrap;
   }
   .recent-project {
     padding: 15px;

@@ -4,7 +4,7 @@ Gerencie Node.js, PHP, Python, Bun, Go, .NET, Deno, Git, Rust, Composer, Yarn, p
 
 ## Instalar
 
-1. Abra `dist/Verman-Setup-0.6.0-windows-amd64.exe`.
+1. Abra `dist/Verman-Setup-0.6.1-windows-amd64.exe`.
 2. Deixe marcada a opção de adicionar a pasta `bin` ao PATH do usuário.
 3. Feche e abra novamente o terminal e o editor.
 

@@ -1,5 +1,5 @@
 import Alpine from "@alpinejs/csp";
-import { animateContent, initMotion } from "./motion.js";
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 Alpine.data("siteHeader", () => ({
   open: false,
@@ -12,15 +12,9 @@ Alpine.data("siteHeader", () => ({
 }));
 
 Alpine.data("toolTerminal", () => ({
-  active: "node",
-  init() {
-    this.select("node");
-  },
   select(id) {
     const item = this.$root.querySelector(`[data-tool="${id}"]`);
     if (!item) return;
-    const changed = this.active !== id;
-    this.active = id;
     const dependency = item.dataset.dependency;
     const commands = [
       ...(dependency
@@ -41,11 +35,7 @@ Alpine.data("toolTerminal", () => ({
       button.setAttribute("aria-selected", String(selected));
       button.tabIndex = selected ? 0 : -1;
     });
-    if (changed)
-      animateContent(this.$root.querySelector(".terminal-body"), {
-        distance: 8,
-        duration: 280,
-      });
+    this.$root.querySelector("#tool-example").setAttribute("aria-labelledby", item.id);
   },
   chooseTool(event) {
     this.select(event.currentTarget.dataset.tool);
@@ -77,53 +67,56 @@ Alpine.data("desktopGallery", () => ({
     {
       src: "/screenshots/visao-geral.png",
       alt: "Visão geral real do Verman no Windows, mostrando as ferramentas e seleções do ambiente.",
-      caption: "Seu ambiente, visto de perto.",
-      label: "Visão geral",
+      caption: "Veja as ferramentas e as versões globais do seu ambiente.",
     },
     {
       src: "/screenshots/ferramentas.png",
       alt: "Tela real de ferramentas do Verman com catálogo de versões do Node.js.",
       caption: "Escolha a versão e defina se ela será global.",
-      label: "Ferramentas",
     },
     {
       src: "/screenshots/documentacao.png",
       alt: "Documentação de primeiros passos aberta no aplicativo Windows do Verman.",
-      caption: "Um guia ao seu lado, mesmo offline.",
-      label: "Documentação",
+      caption: "Consulte a documentação dentro do aplicativo, mesmo offline.",
     },
     {
       src: "/screenshots/instalacao.png",
       alt: "Diálogo real de instalação do Node.js com a opção de definir a versão global.",
       caption: "Defina a versão global ao instalar.",
-      label: "Instalação",
     },
     {
       src: "/screenshots/atualizacoes.png",
       alt: "Tela nativa com as versões instaladas, global e disponíveis do Node.js.",
       caption: "Compare as versões e escolha a atualização.",
-      label: "Atualizações",
     },
     {
       src: "/screenshots/restaurar.png",
       alt: "Diálogo nativo para restaurar a versão global anterior do Node.js.",
       caption: "Volte ao padrão anterior quando precisar.",
-      label: "Restaurar versão",
     },
   ],
   get screen() {
     return this.screens[this.current];
   },
-  chooseScreen(event) {
+  async chooseScreen(event) {
     const next = Number(event.currentTarget.dataset.screen);
     if (next === this.current) return;
+    const animate = event.detail > 0 && !reducedMotion.matches;
+    const image = this.$root.querySelector(".desktop-frame img");
+    image.getAnimations().forEach(animation => animation.cancel());
     this.current = next;
-    this.$nextTick(() =>
-      animateContent(this.$root.querySelector(".desktop-frame img"), {
-        distance: 10,
-        duration: 380,
-      }),
-    );
+    if (!animate) return;
+    await this.$nextTick();
+    try {
+      await image.decode();
+    } catch {
+      return;
+    }
+    if (this.current === next && !reducedMotion.matches)
+      image.animate([{ opacity: 0.78 }, { opacity: 1 }], {
+        duration: 180,
+        easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+      });
   },
   openScreenshot() {
     const dialog = document.getElementById("screenshot-dialog");
@@ -206,4 +199,3 @@ document.querySelectorAll(".doc-prose pre").forEach((pre) => {
   pre.append(button);
 });
 Alpine.start();
-initMotion();

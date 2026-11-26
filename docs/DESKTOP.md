@@ -25,14 +25,14 @@ O build reconhece `npm.exe` do Verman e `npm.cmd` do Node tradicional. Se usar V
 O logo é exportado automaticamente para ICO em vários tamanhos e incorporado ao executável do desktop antes de empacotar. O instalador, suas telas, o desinstalador e os atalhos do aplicativo usam o mesmo logo. Para criar o atalho, marque **Criar atalho na área de trabalho** no instalador. O ícone e as imagens são instalados em `{app}\assets`.
 
 ```powershell
-& ./scripts/build-windows.ps1 -Version 0.6.0 -InnoCompiler 'CAMINHO\ISCC.exe'
+& ./scripts/build-windows.ps1 -Version 0.6.1 -InnoCompiler 'CAMINHO\ISCC.exe'
 ```
 
 O script executa npm ci/build, compila CLI e desktop com tags desktop/production, prepara shims em uma pasta do payload (sem mudar o PATH da máquina), renderiza a documentação HTML e compila o instalador. `-SkipInstaller` permite gerar somente o payload. `-SkipNpmInstall` reutiliza dependências já instaladas quando o lockfile não mudou.
 
 Os bundles de frontend são gerados e ignorados no Git; compile a interface antes de compilar/distribuir o desktop. O `.gitkeep` permite compilar os testes Go em um checkout novo, mas não substitui o build da UI. O compilador Inno Setup 7.1.1 usado na revisão local identificou a edição como “Non-commercial use only”; verifique/adquira a licença aplicável antes de produzir uma distribuição comercial. Essa licença do compilador é independente da licença do aplicativo e de suas bibliotecas.
 
-O instalador gerado fica em `dist/Verman-Setup-0.6.0-windows-amd64.exe` e o checksum fica ao lado. O payload em `dist/windows/payload` também pode ser usado para revisão. O build não gera executáveis na raiz.
+O instalador gerado fica em `dist/Verman-Setup-0.6.1-windows-amd64.exe` e o checksum fica ao lado. O payload em `dist/windows/payload` também pode ser usado para revisão. O build não gera executáveis na raiz.
 
 Para desenvolver a interface:
 

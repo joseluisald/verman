@@ -1,5 +1,5 @@
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version='0.6.0',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version='0.6.1',
     [string]$InnoCompiler,
     [switch]$SkipNpmInstall,
     [switch]$SkipInstaller
