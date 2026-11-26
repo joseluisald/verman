@@ -50,8 +50,8 @@ func TestOfficialAdditionalToolsWorkflow(t *testing.T) {
 		return string(out)
 	}
 	// Dependências são selecionadas apenas no projeto temporário.
-	run(t, binary, "use", "node", "22.12.0")
-	run(t, binary, "use", "php", "latest")
+	run(t, binary, "global", "node", "22.12.0")
+	run(t, binary, "global", "php", "latest")
 	shims := filepath.Join(root, "shims")
 	run(t, binary, "setup", "--bin-dir", shims)
 	for _, language := range []string{"bun", "go", "deno", "git", "rust", "composer", "yarn", "pnpm", "vcpkg", "chocolatey"} {
@@ -67,7 +67,7 @@ func TestOfficialAdditionalToolsWorkflow(t *testing.T) {
 			a := catalog.Catalog.Artifacts[0]
 			t.Logf("versão %s build %s", a.Version, a.Build)
 			run(t, binary, "install", language, a.Version, "--progress", "never")
-			run(t, binary, "use", language, a.Version)
+			run(t, binary, "global", language, a.Version)
 			run(t, binary, "verify", language, a.Version)
 			command := language
 			flag := "--version"

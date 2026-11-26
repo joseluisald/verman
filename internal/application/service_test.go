@@ -66,37 +66,48 @@ func fixture(t *testing.T, language, version string) string {
 }
 
 func TestSelectPersistsExactVersionAndReturnsData(t *testing.T) {
-	svc, project := isolatedService(t)
+	svc, _ := isolatedService(t)
+	base, err := config.BaseDir()
+	if err != nil {
+		t.Fatal(err)
+	}
 	backend := &fakeRuntime{resolve: func(string) string { return "8.5.12" }, install: func(ctx context.Context, lang, version string, sink installer.EventSink) error {
 		fixture(t, lang, version)
 		return nil
 	}}
 	svc.runtime = backend
-	result, err := svc.Select(context.Background(), SelectionRequest{Directory: project, Language: "php", Version: "latest", Scope: Project}, nil)
+	result, err := svc.Select(context.Background(), SelectionRequest{Language: "php", Version: "latest"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := config.LoadProjectConfig(project)
-	if err != nil || cfg.Tools["php"] != "8.5.12" || result.Version != "8.5.12" || result.SessionChanged || result.ConfigPath != filepath.Join(project, config.ProjectFileName) {
+	cfg, err := config.LoadGlobalConfig()
+	if err != nil || cfg.Tools["php"] != "8.5.12" || result.Version != "8.5.12" || result.SessionChanged || result.ConfigPath != filepath.Join(base, config.GlobalFileName) {
 		t.Fatalf("seleção: %#v %#v %v", result, cfg, err)
 	}
 }
 
 func TestSelectPreflightAndIncompleteInstallation(t *testing.T) {
-	svc, project := isolatedService(t)
+	svc, _ := isolatedService(t)
+	base, err := config.BaseDir()
+	if err != nil {
+		t.Fatal(err)
+	}
 	fake := &fakeRuntime{}
 	svc.runtime = fake
-	path := filepath.Join(project, config.ProjectFileName)
+	path := filepath.Join(base, config.GlobalFileName)
+	if err := os.MkdirAll(base, 0700); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(path, []byte("[broken"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Select(context.Background(), SelectionRequest{Directory: project, Language: "php", Version: "8.5.12", Scope: Project}, nil); err == nil || fake.called {
+	if _, err := svc.Select(context.Background(), SelectionRequest{Language: "php", Version: "8.5.12"}, nil); err == nil || fake.called {
 		t.Fatal("configuração inválida chegou ao instalador")
 	}
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Select(context.Background(), SelectionRequest{Directory: project, Language: "php", Version: "8.5.12", Scope: Project}, nil); err == nil {
+	if _, err := svc.Select(context.Background(), SelectionRequest{Language: "php", Version: "8.5.12"}, nil); err == nil {
 		t.Fatal("instalação incompleta considerada válida")
 	}
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
@@ -105,11 +116,15 @@ func TestSelectPreflightAndIncompleteInstallation(t *testing.T) {
 }
 
 func TestSelectCancelledAfterInstallationPreservesConfig(t *testing.T) {
-	svc, project := isolatedService(t)
-	if err := config.SaveProjectTool(project, "node", "22.11.0"); err != nil {
+	svc, _ := isolatedService(t)
+	base, err := config.BaseDir()
+	if err != nil {
 		t.Fatal(err)
 	}
-	before, err := os.ReadFile(filepath.Join(project, config.ProjectFileName))
+	if err := config.SaveGlobalTool("node", "22.11.0"); err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.ReadFile(filepath.Join(base, config.GlobalFileName))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,17 +135,17 @@ func TestSelectCancelledAfterInstallationPreservesConfig(t *testing.T) {
 		cancel()
 		return nil
 	}}
-	if _, err := svc.Select(ctx, SelectionRequest{Directory: project, Language: "php", Version: "8.5.12", Scope: Project}, nil); err != context.Canceled {
+	if _, err := svc.Select(ctx, SelectionRequest{Language: "php", Version: "8.5.12"}, nil); err != context.Canceled {
 		t.Fatalf("cancelamento ignorado: %v", err)
 	}
-	after, err := os.ReadFile(filepath.Join(project, config.ProjectFileName))
+	after, err := os.ReadFile(filepath.Join(base, config.GlobalFileName))
 	if err != nil || string(after) != string(before) {
 		t.Fatal("cancelamento alterou configuração")
 	}
 }
 
 func TestSelectReturnsGlobalSaveError(t *testing.T) {
-	svc, project := isolatedService(t)
+	svc, _ := isolatedService(t)
 	base, err := config.BaseDir()
 	if err != nil {
 		t.Fatal(err)
@@ -140,7 +155,7 @@ func TestSelectReturnsGlobalSaveError(t *testing.T) {
 		// Simula mudança do destino depois do preflight e antes de gravar.
 		return os.Mkdir(filepath.Join(base, config.GlobalFileName), 0700)
 	}}
-	if _, err := svc.Select(context.Background(), SelectionRequest{Directory: project, Language: "php", Version: "8.5.12", Scope: Global}, nil); err == nil {
+	if _, err := svc.Select(context.Background(), SelectionRequest{Language: "php", Version: "8.5.12"}, nil); err == nil {
 		t.Fatal("erro de gravação global retornou sucesso")
 	}
 }
@@ -148,7 +163,7 @@ func TestSelectReturnsGlobalSaveError(t *testing.T) {
 func TestDiagnosisAndExecutionPlanDetectExternalPHP(t *testing.T) {
 	svc, project := isolatedService(t)
 	expected := fixture(t, "php", "8.5.12")
-	if err := config.SaveProjectTool(project, "php", "8.5.12"); err != nil {
+	if err := config.SaveGlobalTool("php", "8.5.12"); err != nil {
 		t.Fatal(err)
 	}
 	external := t.TempDir()

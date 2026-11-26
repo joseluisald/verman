@@ -15,7 +15,7 @@ type processExit struct{ code int }
 func (e *processExit) Error() string { return fmt.Sprintf("processo terminou com código %d", e.code) }
 
 func newExecCmd() *cobra.Command {
-	command := &cobra.Command{Use: "exec -- <comando> [argumentos...]", Short: "Executa um processo com as versões efetivas do projeto", SilenceUsage: true, Args: cobra.MinimumNArgs(1),
+	command := &cobra.Command{Use: "exec -- <comando> [argumentos...]", Short: "Executa um processo com as versões globais", SilenceUsage: true, Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			dir, err := os.Getwd()
 			if err != nil {

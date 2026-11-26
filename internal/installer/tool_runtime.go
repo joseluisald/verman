@@ -14,18 +14,6 @@ import (
 	"github.com/joseluisald/verman/internal/tool"
 )
 
-type directoryKey struct{}
-
-func WithWorkingDirectory(ctx context.Context, dir string) context.Context {
-	return context.WithValue(ctx, directoryKey{}, dir)
-}
-func workingDirectory(ctx context.Context) (string, error) {
-	if dir, _ := ctx.Value(directoryKey{}).(string); dir != "" {
-		return dir, nil
-	}
-	return os.Getwd()
-}
-
 // ToolVariables também é usada pela ativação e nunca modifica o processo pai.
 func ToolVariables(language, version, root string) map[string]string {
 	switch language {
@@ -82,18 +70,26 @@ func nativeCheck(ctx context.Context, root, binary string, args, env []string, t
 	}
 	return strings.TrimSpace(string(stdout.data) + " " + string(stderr.data)), nil
 }
+
+type dependencyVersionsKey struct{}
+
+// WithDependencyVersions permite validar uma importação antes de publicar seus padrões.
+func WithDependencyVersions(ctx context.Context, versions map[string]string) context.Context {
+	return context.WithValue(ctx, dependencyVersionsKey{}, versions)
+}
+
 func selectedDependency(ctx context.Context, language string) (string, string, func(), error) {
-	dir, err := workingDirectory(ctx)
-	if err != nil {
-		return "", "", nil, err
+	versions, ok := ctx.Value(dependencyVersionsKey{}).(map[string]string)
+	if !ok {
+		cfg, err := config.LoadGlobalConfig()
+		if err != nil {
+			return "", "", nil, err
+		}
+		versions = cfg.Tools
 	}
-	cfg, err := config.LoadEffectiveConfig(dir)
-	if err != nil {
-		return "", "", nil, err
-	}
-	version := cfg.Tools[language]
+	version := versions[language]
 	if version == "" {
-		return "", "", nil, fmt.Errorf("selecione %s primeiro: verman use %s latest", language, language)
+		return "", "", nil, fmt.Errorf("selecione %s primeiro: verman install %s latest --global", language, language)
 	}
 	lease, err := Lease(ctx, language, version)
 	if err != nil {

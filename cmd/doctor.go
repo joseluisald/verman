@@ -57,11 +57,7 @@ func writeDiagnosis(out io.Writer, report application.DiagnosticReport) error {
 				return err
 			}
 		} else {
-			source := item.Source
-			if source == "project" {
-				source = "projeto"
-			}
-			if _, err := fmt.Fprintf(out, "  Seleção: %s (%s)\n  Configuração: %s\n", item.Version, source, item.ConfigPath); err != nil {
+			if _, err := fmt.Fprintf(out, "  Seleção: %s (%s)\n  Configuração: %s\n", item.Version, item.Source, item.ConfigPath); err != nil {
 				return err
 			}
 		}

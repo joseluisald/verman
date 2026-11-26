@@ -4,7 +4,7 @@
 
 Sidebar fixa para orientação, superfícies claras com separação por bordas, verde como ação principal e cores de cada linguagem. Tipografia de sistema e fontes monoespaçadas para versões/caminhos, sem fontes remotas. A visão geral concentra linguagens, instalações e diagnóstico; ações de manutenção ficam no catálogo e na sessão de operações.
 
-Rótulos distintos evitam confundir **instalada**, **seleção do projeto**, **padrão global** e **encontrada no PATH**. Alterar uma seleção não é apresentado como alteração do terminal pai. A interface usa estados vazios, carregamento, erro recuperável, item bloqueado sem checksum, progresso, cancelamento solicitado e resultado final.
+Rótulos distintos evitam confundir **instalada**, **padrão global** e **encontrada no PATH**. Alterar uma seleção não é apresentado como alteração do terminal pai. A interface usa estados vazios, carregamento, erro recuperável, item bloqueado sem checksum, progresso, cancelamento solicitado e resultado final.
 
 ## Fluxos implementados
 
@@ -19,7 +19,7 @@ Rótulos distintos evitam confundir **instalada**, **seleção do projeto**, **p
 | Trabalhar | Projetos → Abrir terminal | Novo PowerShell com ambiente preparado; outros terminais não são alterados |
 | Começar | Configuração inicial → guia offline | CLI/PATH/projeto/terminal com comandos concretos e dependências |
 
-O catálogo permite filtrar, incluir histórico, atualizar e usar cache offline. A seleção por projeto exige uma pasta escolhida. Diálogos nativos de pasta evitam pedir digitação de caminhos; pastas recentes ficam somente no armazenamento local do WebView.
+O catálogo permite filtrar, incluir histórico, atualizar e usar cache offline. O diálogo de instalação oferece a opção de definir a versão como global para a conta Windows.
 
 ## Acessibilidade e revisão local
 

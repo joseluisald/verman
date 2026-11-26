@@ -15,7 +15,7 @@ func newInitCmd() *cobra.Command {
 		shell = "powershell"
 	}
 	var disable bool
-	command := &cobra.Command{Use: "init", SilenceUsage: true, Short: "Emite hook opcional para ativar versões antes de cada prompt", Long: "Emite código de integração para a sessão; não edita perfis. Use um executável instalado: init via go run apontaria para um arquivo temporário. O hook lê configurações antes de cada prompt, sem instalar runtimes nem executar scripts do projeto. Em caso de configuração inválida, limpa o ambiente anterior.", Args: cobra.NoArgs,
+	command := &cobra.Command{Use: "init", SilenceUsage: true, Short: "Emite hook opcional para ativar versões antes de cada prompt", Long: "Emite código de integração para a sessão; não edita perfis. Use um executável instalado: init via go run apontaria para um arquivo temporário. O hook lê a configuração global antes de cada prompt, sem instalar runtimes. Em caso de configuração inválida, limpa o ambiente anterior.", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			executable, err := os.Executable()
 			if err != nil {

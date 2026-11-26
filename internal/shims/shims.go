@@ -154,24 +154,6 @@ func IsDirectory(dir string) bool {
 	return ok
 }
 
-func cleanPATH(environ []string) []string {
-	result := append([]string{}, environ...)
-	for i, value := range result {
-		pair := strings.SplitN(value, "=", 2)
-		if len(pair) != 2 || !strings.EqualFold(pair[0], "PATH") {
-			continue
-		}
-		paths := []string{}
-		for _, dir := range filepath.SplitList(pair[1]) {
-			if !IsDirectory(strings.Trim(dir, `"`)) {
-				paths = append(paths, dir)
-			}
-		}
-		result[i] = pair[0] + "=" + strings.Join(paths, string(os.PathListSeparator))
-	}
-	return result
-}
-
 func Run(ctx context.Context, executable, tool string, args, environ []string, in io.Reader, out, diagnostics io.Writer) int {
 	dir, err := os.Getwd()
 	if err != nil {
@@ -190,7 +172,7 @@ func Run(ctx context.Context, executable, tool string, args, environ []string, i
 		return 1
 	}
 	defer lease()
-	plan, err := application.New().PlanExecution(dir, append([]string{tool}, args...), cleanPATH(environ))
+	plan, err := application.New().PlanExecution(dir, append([]string{tool}, args...), shimmeta.WithoutShims(environ))
 	if err != nil {
 		fmt.Fprintf(diagnostics, "Verman %s: %v\n", tool, err)
 		return 1

@@ -1,17 +1,17 @@
 # Contrato da CLI — schema 2
 
-`--json` é suportado por `list`, `install`, `use`, `global`, `doctor`, `setup`, `uninstall`, `verify`, `repair`, `recover` e `support`. Cada execução emite **um documento JSON** em stdout, inclusive em erro. Progresso e avisos ficam em stderr. `env`, `init` e `exec` recusam essa opção para preservar seus protocolos de shell/processo. Help, completion e `--version` mantêm a apresentação própria do Cobra.
+`--json` é suportado por `list`, `install`, `global`, `doctor`, `setup`, `uninstall`, `verify`, `repair`, `recover`, `support`, `outdated`, `update`, `rollback`, `which`, `export` e `import`. Cada execução emite **um documento JSON** em stdout, inclusive em erro. Progresso e avisos ficam em stderr. `env`, `init` e `exec` recusam essa opção para preservar seus protocolos de shell/processo. Help, completion e `--version` mantêm a apresentação própria do Cobra.
 
 ```json
 {
   "schema": 2,
-  "command": "use",
+  "command": "global",
   "success": true,
   "data": {
     "language": "php",
     "version": "8.5.12",
-    "scope": "project",
-    "config_path": "D:\\app\\.verman.toml",
+    "scope": "global",
+    "config_path": "C:\\Users\\example\\.verman\\config.toml",
     "executable": "C:\\Users\\example\\.verman\\installs\\php\\8.5.12\\php.exe",
     "session_changed": false
   },
@@ -23,14 +23,20 @@ Em falha, `success=false` e `error` contém `code`, `message` e `hint`. `data` �
 
 | Comando | Conteúdo de `data` |
 | --- | --- |
-| `list [linguagem]` | Array de `language`, `installed` (array), `project_version`, `global_version`; seleções ausentes são strings vazias |
+| `list [linguagem]` | Array de `language`, `installed` (array), `project_version`, `global_version`; `project_version` é mantido por compatibilidade e retorna sempre string vazia |
 | `list --available` | `language`, `catalog_result` (catálogo, data/origem, `from_cache`, `stale`, aviso opcional), `versions` |
 | `versions[]` | Artefato, `installed`, `installed_build` opcional, `different_build`, `distribution` com provedor/confiança, `installable`, motivo de bloqueio, estado de suporte, EOL/origem/data da política |
-| `install`, `repair` | Metadados de instalação; `schema_version` é independente do schema da CLI |
-| `use`, `global linguagem versão` | Seleção exata, escopo, arquivo e executável; `session_changed=false` |
+| `install` (com ou sem `--global`), `repair` | Metadados de instalação; `schema_version` é independente do schema da CLI |
+| `global linguagem versão` | Seleção exata, escopo, arquivo e executável; `session_changed=false` |
 | `global` | Objeto `tools` com seleções globais |
 | `global --unset` | `language`, `scope=global`, `unset=true` |
 | `doctor` | Diagnóstico com seleção, origem, caminhos, status, `issues`, `warnings` e ambiente virtual opcional |
+| `outdated` | Array de ferramentas com versão global, instalações, candidatos e possíveis erros de catálogo por ferramenta |
+| `update` | `status` com a consulta inicial, `updated` e `selection` quando a troca foi aplicada |
+| `rollback` | Seleção global restaurada, no formato de `global <ferramenta> <versão>` |
+| `which` | Nome, executável no PATH, shim, plano de despacho do Verman e status |
+| `export` | Manifesto com `schema: 1` e `tools`; o comando sem flags imprime o manifesto transferível diretamente |
+| `import` | Plano com `manifest`, `entries` e `expected`; `--dry-run` mostra o plano sem aplicá-lo |
 | `setup` | `directory`, `path_changed=false`; não modifica o PATH persistente |
 | `verify`, `recover`, `uninstall` | Linguagem, versão e booleano `verified`, `recovered` ou `removed` |
 | `support` | Versão do Verman, plataforma, presença de ambiente virtual e ferramentas/status; omite caminhos |

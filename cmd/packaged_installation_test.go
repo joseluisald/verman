@@ -59,7 +59,7 @@ func TestPackagedToolsAndProfileInstallations(t *testing.T) {
 		check(binary, []string{strings.ReplaceAll(string(encoded), "'", "''")}, "env")
 	}
 	checkEnv(filepath.Join(packaged, "22.12.0"))
-	if err := config.SaveProjectTool(project, "node", "22.11.0"); err != nil {
+	if err := config.SaveGlobalTool("node", "22.11.0"); err != nil {
 		t.Fatal(err)
 	}
 	checkEnv(filepath.Join(legacy, "22.11.0"))

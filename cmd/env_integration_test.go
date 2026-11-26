@@ -41,8 +41,11 @@ func TestOfficialPowerShellWorkflow(t *testing.T) {
 	if out, err := exec.Command("go", "build", "-o", binary, "..").CombinedOutput(); err != nil {
 		t.Fatalf("build: %s %v", out, err)
 	}
-	for _, version := range []string{"22.11.0", "22.12.0"} {
-		if out, err := exec.Command(binary, "install", "node", version).CombinedOutput(); err != nil {
+	for _, args := range [][]string{
+		{"install", "node", "22.11.0", "--global"},
+		{"install", "node", "22.12.0"},
+	} {
+		if out, err := exec.Command(binary, args...).CombinedOutput(); err != nil {
 			t.Fatalf("instalar: %s %v", out, err)
 		}
 	}
@@ -65,7 +68,6 @@ func TestOfficialPowerShellWorkflow(t *testing.T) {
 		bashCode := `set -e
 exe=$(cygpath -u -- ` + bashQuote(binary) + `)
 cd "$(cygpath -u -- ` + bashQuote(projectA) + `)"
-"$exe" use node 22.11.0
 code=$("$exe" env --shell sh)
 eval "$code"
 [[ $(node --version) == v22.11.0 ]]
@@ -90,8 +92,8 @@ function Activate-Verman {
     $code | Out-String | Invoke-Expression
 }
 Set-Location ` + quote(projectA) + `
-& $exe use node 22.11.0
-if ($LASTEXITCODE -ne 0) { throw 'falha em use A' }
+& $exe global node 22.11.0
+if ($LASTEXITCODE -ne 0) { throw 'falha ao trocar padrão A' }
 Activate-Verman
 Activate-Verman
 if ((node --version) -ne 'v22.11.0') { throw 'versão A incorreta' }
@@ -107,7 +109,7 @@ if ($LASTEXITCODE -ne 0) { throw 'exec npm falhou' }
 & $exe exec -- npx --version
 if ($LASTEXITCODE -ne 0) { throw 'exec npx falhou' }
 Set-Location ` + quote(projectB) + `
-& $exe use node 22.12.0
+& $exe global node 22.12.0
 if ($LASTEXITCODE -ne 0) { throw 'falha em use B' }
 Activate-Verman
 if ((node --version) -ne 'v22.12.0') { throw 'versão B incorreta' }
@@ -123,7 +125,7 @@ $shimDir = Join-Path ` + quote(workspace) + ` 'shims'
 if ($LASTEXITCODE -ne 0) { throw 'setup shims Node falhou' }
 $env:PATH = $shimDir + ';' + $env:PATH
 Set-Location ` + quote(projectA) + `
-if ((node --version) -ne 'v22.11.0') { throw 'shim Node A falhou' }
+if ((node --version) -ne 'v22.12.0') { throw 'shim mudou a versão ao trocar de pasta' }
 npm --version
 if ($LASTEXITCODE -ne 0) { throw 'shim npm falhou' }
 npx --version

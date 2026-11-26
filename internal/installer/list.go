@@ -77,3 +77,8 @@ func versionGreater(a, b string) bool {
 	}
 	return false
 }
+
+// IsNewer compara versões exatas, sem converter os componentes em inteiros.
+func IsNewer(language, candidate, current string) bool {
+	return tool.Validate(language, candidate) == nil && tool.Validate(language, current) == nil && versionGreater(candidate, current)
+}

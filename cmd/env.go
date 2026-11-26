@@ -21,8 +21,8 @@ func newEnvCmd() *cobra.Command {
 	command := &cobra.Command{
 		SilenceUsage: true,
 		Use:          "env",
-		Short:        "Emite código para ativar as versões do projeto na sessão",
-		Long:         "Emite código PowerShell ou POSIX para aplicar a seleção efetiva (projeto sobre global) à sessão. Não altera o ambiente persistente. No Windows, Bash/sh requerem Git Bash/cygpath. Reaplicar substitui as entradas gerenciadas anteriormente.",
+		Short:        "Emite código para ativar as versões globais na sessão",
+		Long:         "Emite código PowerShell ou POSIX para aplicar a seleção global à sessão. Não altera o ambiente persistente. No Windows, Bash/sh requerem Git Bash/cygpath. Reaplicar substitui as entradas gerenciadas anteriormente.",
 		Example:      "  verman env --shell powershell\n  $code = verman env --shell powershell; if ($LASTEXITCODE -eq 0) { $code | Out-String | Invoke-Expression }",
 		Args:         cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { api, preview } from "./bridge";
+import { CommandLookup, DeveloperTools } from "./DeveloperTools";
 import type {
   Catalog,
   Language,
@@ -20,7 +21,7 @@ const logo = new URL("./assets/verman-logo.png", import.meta.url).href;
 const nav = [
   ["overview", "Visão geral", "grid"],
   ["languages", "Ferramentas", "layers"],
-  ["projects", "Projetos", "folder"],
+  ["updates", "Atualizações", "refresh"],
   ["operations", "Operações", "activity"],
   ["diagnostics", "Diagnóstico", "shield"],
   ["settings", "Configuração inicial", "settings"],
@@ -133,7 +134,10 @@ const phaseName: Record<string, string> = {
 };
 const actionName: Record<string, string> = {
   install: "Instalar",
-  select: "Selecionar",
+  update: "Atualizar",
+  rollback: "Restaurar",
+  import: "Importar ambiente",
+  select: "Definir como global",
   repair: "Reparar",
   verify: "Verificar integridade",
   recover: "Recuperar",
@@ -141,20 +145,8 @@ const actionName: Record<string, string> = {
 };
 const message = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
-const folderName = (path: string) =>
-  path.split(/[\\/]/).filter(Boolean).at(-1) || path;
 function App() {
-  const [page, setPage] = useState<Page>("overview"),
-    [project, setProject] = useState(
-      () => localStorage.getItem("verman.project") || "",
-    ),
-    [saved, setSaved] = useState<string[]>(() => {
-      try {
-        return JSON.parse(localStorage.getItem("verman.projects") || "[]");
-      } catch {
-        return [];
-      }
-    });
+  const [page, setPage] = useState<Page>("overview");
   const [snapshot, setSnapshot] = useState<Snapshot>(),
     [ops, setOps] = useState<Operation[]>([]),
     [setup, setSetup] = useState<Setup>(),
@@ -166,10 +158,8 @@ function App() {
     [catalogLoading, setCatalogLoading] = useState(false),
     [history, setHistory] = useState(false),
     [offline, setOffline] = useState(false),
-    [filter, setFilter] = useState(""),
-    [scope, setScope] = useState<"project" | "global">(
-      project ? "project" : "global",
-    );
+    [filter, setFilter] = useState("");
+  const [makeGlobal, setMakeGlobal] = useState(false);
   const [confirm, setConfirm] = useState<Request>(),
     [allowSelected, setAllowSelected] = useState(false),
     [docTopic, setDocTopic] = useState("PRIMEIROS_PASSOS"),
@@ -186,7 +176,7 @@ function App() {
     setLoading(true);
     try {
       const [data, info] = await Promise.all([
-        api.Snapshot(project),
+        api.Snapshot(),
         api.SetupInfo(),
       ]);
       if (counter === snapshotCounter.current) {
@@ -204,9 +194,7 @@ function App() {
   }
   useEffect(() => {
     void refresh();
-    localStorage.setItem("verman.project", project);
-    setScope(project ? "project" : "global");
-  }, [project]);
+  }, []);
   useEffect(() => {
     const timer = setInterval(() => {
       api
@@ -215,7 +203,6 @@ function App() {
           setOps(value);
           const signature = value.map((o) => o.id + o.status).join();
           if (
-            previousOps.current &&
             signature !== previousOps.current &&
             !value.some((o) => o.status === "running")
           ) {
@@ -227,23 +214,10 @@ function App() {
         .catch((e) => setError(message(e)));
     }, 600);
     return () => clearInterval(timer);
-  }, [project, page, lang, history, offline]);
+  }, [page, lang, history, offline]);
   useEffect(() => {
     headingRef.current?.focus();
   }, [page]);
-  async function chooseProject() {
-    try {
-      const dir = await api.PickProject();
-      if (!dir) return;
-      setError("");
-      setProject(dir);
-      const next = [dir, ...saved.filter((p) => p !== dir)].slice(0, 15);
-      setSaved(next);
-      localStorage.setItem("verman.projects", JSON.stringify(next));
-    } catch (e) {
-      setError(message(e));
-    }
-  }
   async function loadCatalog(refreshRemote = false) {
     const request = ++requestCounter.current;
     setError("");
@@ -302,18 +276,18 @@ function App() {
       action,
       language: lang,
       version,
-      directory: project || snapshot?.directory || "",
-      scope,
+      global: action === "select",
       allow_selected: false,
     };
-    if (action === "uninstall" || action === "repair" || action === "select")
+    if (["install", "uninstall", "repair", "select"].includes(action)) {
+      setMakeGlobal(false);
       setConfirm(r);
-    else void perform(r);
+    } else void perform(r);
   }
   async function terminal() {
     try {
-      await api.OpenTerminal(project);
-      setNotice("Terminal aberto com o ambiente deste projeto.");
+      await api.OpenTerminal();
+      setNotice("Terminal aberto com as versões globais.");
     } catch (e) {
       setError(message(e));
     }
@@ -375,24 +349,6 @@ function App() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-guide">
-            <span className="guide-icon">
-              <Icon name="terminal" size={23} />
-            </span>
-            <h3>
-              CLI + desktop.
-              <br />
-              Um só ambiente.
-            </h3>
-            <p>
-              Escolha pela interface.
-              <br />
-              Continue no seu terminal.
-            </p>
-            <button onClick={() => showDocs()}>
-              Ver primeiros passos <Icon name="arrow" size={15} />
-            </button>
-          </div>
           <button
             className={"navitem " + (page === "docs" ? "active" : "")}
             onClick={() => showDocs()}
@@ -402,7 +358,7 @@ function App() {
           </button>
           <div className="sidebar-footer">
             <span className="status-dot" /> Windows / amd64{" "}
-            <span className="version">{setup?.version || "0.4.0"}</span>
+            <span className="version">{setup?.version || ""}</span>
           </div>
         </div>
       </aside>
@@ -417,13 +373,6 @@ function App() {
               <span className="status-dot" />{" "}
               {preview ? "Prévia interativa" : "Ambiente local"}
             </span>
-            <button className="project-picker" onClick={chooseProject}>
-              <Icon name="folder" size={17} />
-              <span>
-                {project ? folderName(project) : "Selecionar projeto"}
-              </span>
-              <Icon name="chevron" size={13} />
-            </button>
           </div>
         </header>
         <main id="main" className="main" tabIndex={-1}>
@@ -465,8 +414,8 @@ function App() {
                 {
                   {
                     overview: "Seu ambiente, sob controle.",
-                    languages: "A versão certa para cada projeto.",
-                    projects: "Projetos com a sua configuração.",
+                    languages: "Gerencie suas ferramentas.",
+                    updates: "Atualize suas ferramentas.",
                     operations: "Tudo o que está acontecendo.",
                     diagnostics: "Encontre o caminho certo.",
                     settings: "Pronto para começar?",
@@ -480,24 +429,23 @@ function App() {
                     overview:
                       "Todas as suas ferramentas. Um único lugar para gerenciar.",
                     languages: "Instale uma vez. Alterne quando precisar.",
-                    projects:
-                      "Cada pasta pode ter suas próprias versões, sem interferir nas outras.",
+                    updates: "Compare versões, restaure um padrão anterior ou transfira seu ambiente.",
                     operations:
                       "Acompanhe downloads, validação e alterações no seu ambiente.",
                     diagnostics:
                       "Compare a versão selecionada com o que o terminal encontra.",
                     settings:
-                      "Conecte a CLI, escolha um projeto e comece a desenvolver.",
+                      "Configure a CLI e instale as ferramentas que você usa.",
                     docs: "Guias locais para usar o Verman, mesmo sem conexão.",
                   }[page]
                 }
               </p>
             </div>
             <div className="heading-actions">
-              {page === "overview" || page === "projects" ? (
-                <button className="primary" onClick={chooseProject}>
+              {page === "overview" ? (
+                <button className="primary" onClick={() => setPage("languages")}>
                   <Icon name="plus" />
-                  Adicionar projeto
+                  Ver ferramentas
                 </button>
               ) : page === "diagnostics" ? (
                 <button
@@ -566,7 +514,7 @@ function App() {
                   <h2>
                     Suas ferramentas <span className="count">{languages.length}</span>
                   </h2>
-                  <p>Versões independentes, projetos em harmonia.</p>
+                  <p>Instale versões e acompanhe o padrão global.</p>
                 </div>
                 <button
                   className="text-btn"
@@ -595,28 +543,8 @@ function App() {
                       <h3>{names[language]}</h3>
                       <p>{descriptions[language]}</p>
                       <div className="selected-runtime">
-                        <span>
-                          {project && t?.project_version
-                            ? "VERSÃO DO PROJETO"
-                            : "PADRÃO GLOBAL"}
-                        </span>
-                        <strong>
-                          {loading
-                            ? "Carregando…"
-                            : (project && t?.project_version) ||
-                              t?.global_version ||
-                              "Não selecionada"}
-                        </strong>
-                        <span
-                          className={
-                            "badge " +
-                            (project && t?.project_version
-                              ? "project"
-                              : "neutral")
-                          }
-                        >
-                          {project && t?.project_version ? "Projeto" : "Global"}
-                        </span>
+                        <span>PADRÃO GLOBAL</span>
+                        <strong>{loading ? "Carregando…" : t?.global_version || "Não definido"}</strong>
                       </div>
                       <div className="card-bottom">
                         <span>
@@ -635,32 +563,6 @@ function App() {
                     </article>
                   );
                 })}
-              </section>
-              <section className="project-banner">
-                <div className="project-banner-icon">
-                  <Icon name="folder" size={27} />
-                </div>
-                <div>
-                  <span className="eyebrow">
-                    {project ? "PROJETO ATUAL" : "CADA PROJETO, SEU AMBIENTE"}
-                  </span>
-                  <h2>
-                    {project
-                      ? folderName(project)
-                      : "Seu próximo projeto começa aqui."}
-                  </h2>
-                  <p className={project ? "mono" : ""}>
-                    {project ||
-                      "Selecione uma pasta para definir versões só para ela."}
-                  </p>
-                </div>
-                <button
-                  className="button"
-                  onClick={project ? () => setPage("projects") : chooseProject}
-                >
-                  {project ? "Ver configuração" : "Selecionar uma pasta"}
-                  <Icon name="arrow" size={16} />
-                </button>
               </section>
               <div className="overview-bottom">
                 <section className="panel">
@@ -695,7 +597,7 @@ function App() {
                     <span className="badge neutral">GUIA RÁPIDO</span>
                   </div>
                   <code>
-                    <span>$</span> verman use node lts
+                    <span>$</span> verman install node lts --global
                     <br />
                     <span>$</span> node --version
                   </code>
@@ -801,31 +703,6 @@ function App() {
                     Atualizar
                   </button>
                 </div>
-                <div className="catalog-scope">
-                  <span>Aplicar seleção em:</span>
-                  <div className="segmented">
-                    <button
-                      aria-pressed={scope === "project"}
-                      disabled={!project}
-                      className={scope === "project" ? "active" : ""}
-                      onClick={() => setScope("project")}
-                    >
-                      Projeto atual
-                    </button>
-                    <button
-                      aria-pressed={scope === "global"}
-                      className={scope === "global" ? "active" : ""}
-                      onClick={() => setScope("global")}
-                    >
-                      Padrão global
-                    </button>
-                  </div>
-                  <span className="scope-description">
-                    {scope === "project"
-                      ? folderName(project)
-                      : "Usado quando o projeto não define a linguagem."}
-                  </span>
-                </div>
                 {catalog?.warning && (
                   <div className="catalog-warning" role="status">
                     {catalog.warning}
@@ -853,11 +730,9 @@ function App() {
                             <tr key={v.version}>
                               <td>
                                 <strong className="mono">{v.version}</strong>
-                                {(scope === "project"
-                                  ? current?.project_version
-                                  : current?.global_version) === v.version && (
-                                  <span className="badge project">
-                                    Selecionada
+                                {current?.global_version === v.version && (
+                                  <span className="badge ready">
+                                    Global
                                   </span>
                                 )}
                               </td>
@@ -892,15 +767,10 @@ function App() {
                                     <>
                                       <button
                                         className="button small"
-                                        disabled={!!running}
-                                        onClick={() =>
-                                          request("select", v.version)
-                                        }
+                                        disabled={!!running || current?.global_version === v.version}
+                                        onClick={() => request("select", v.version)}
                                       >
-                                        Usar{" "}
-                                        {scope === "project"
-                                          ? "no projeto"
-                                          : "global"}
+                                        Definir como global
                                       </button>
                                       <details>
                                         <summary
@@ -985,120 +855,8 @@ function App() {
               </p>
             </>
           )}
-          {page === "projects" && (
-            <>
-              <section className="panel">
-                <div className="panel-title">
-                  <h2>
-                    {project
-                      ? "Projeto selecionado"
-                      : "Escolha seu primeiro projeto"}
-                  </h2>
-                  {project && (
-                    <button className="button" onClick={terminal}>
-                      <Icon name="terminal" />
-                      Abrir terminal
-                    </button>
-                  )}
-                </div>
-                {project ? (
-                  <>
-                    <div className="project-detail">
-                      <Icon name="folder" size={32} />
-                      <div>
-                        <h3>{folderName(project)}</h3>
-                        <p className="mono">{project}</p>
-                        <small>
-                          Configuração:{" "}
-                          {snapshot?.config_path ||
-                            "Ainda não existe .verman.toml nesta pasta."}
-                        </small>
-                      </div>
-                    </div>
-                    <div className="project-tools">
-                      {snapshot?.tools.map((t) => (
-                        <div key={t.language}>
-                          <Mark lang={t.language} />
-                          <div>
-                            <strong>{names[t.language]}</strong>
-                            <p className="mono">
-                              {t.project_version ||
-                                t.global_version ||
-                                "Não selecionada"}
-                            </p>
-                          </div>
-                          <span
-                            className={
-                              "badge " +
-                              (t.project_version ? "project" : "neutral")
-                            }
-                          >
-                            {t.project_version
-                              ? "Projeto"
-                              : t.global_version
-                                ? "Fallback global"
-                                : "Sem seleção"}
-                          </span>
-                          <button
-                            className="text-btn"
-                            onClick={() => {
-                              setLang(t.language);
-                              setPage("languages");
-                            }}
-                          >
-                            Alterar <Icon name="arrow" size={15} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <div className="empty-state">
-                    <Icon name="folder" size={38} />
-                    <h3>Uma pasta. Um ambiente independente.</h3>
-                    <p>
-                      Defina Runtimes, compiladores e gerenciadores sem alterar outros projetos.
-                    </p>
-                    <button className="primary" onClick={chooseProject}>
-                      Selecionar pasta
-                    </button>
-                  </div>
-                )}
-              </section>
-              {saved.length > 0 && (
-                <section className="panel recent-projects">
-                  <div className="panel-title">
-                    <h2>Pastas recentes</h2>
-                  </div>
-                  {saved.map((dir) => (
-                    <button
-                      key={dir}
-                      className="recent-project"
-                      onClick={() => setProject(dir)}
-                    >
-                      <Icon name="folder" />
-                      <span>
-                        <strong>{folderName(dir)}</strong>
-                        <small className="mono">{dir}</small>
-                      </span>
-                      {dir === project ? (
-                        <span className="badge project">Atual</span>
-                      ) : (
-                        <Icon name="arrow" />
-                      )}
-                    </button>
-                  ))}
-                </section>
-              )}
-              <div className="info-note">
-                <Icon name="book" />
-                <p>
-                  O Verman lê o primeiro <code>.verman.toml</code> até a raiz e
-                  completa linguagens ausentes com o padrão global. Salvar em
-                  uma subpasta pode criar uma seleção local.
-                </p>
-              </div>
-            </>
+          {page === "updates" && (
+            <DeveloperTools tools={snapshot?.tools || []} busy={!!running} confirm={setConfirm} start={perform} />
           )}
           {page === "operations" && (
             <section className="panel">
@@ -1116,7 +874,7 @@ function App() {
                           max={op.total || 100}
                           value={op.total ? op.bytes : undefined}
                           aria-label={
-                            "Progresso de " + names[op.request.language]
+                            "Progresso de " + (op.request.language ? names[op.request.language] : "importação")
                           }
                         />
                         <div className="progress-meta">
@@ -1153,6 +911,14 @@ function App() {
                       </p>
                     )}
                     {op.hint && <p className="footnote">{op.hint}</p>}
+                    {op.status === "succeeded" && op.request.global && op.request.language && op === ops[0] && (() => {
+                      const runtime = snapshot?.tools.find(item => item.language === op.request.language);
+                      if (!runtime?.previous || runtime.global_version !== op.request.version) return null;
+                      return <button className="button small" disabled={!!running}
+                        onClick={() => setConfirm({ action: "rollback", language: runtime.language, version: runtime.previous!, global: true, allow_selected: false })}>
+                        Voltar à versão anterior
+                      </button>;
+                    })()}
                   </div>
                 ))
               ) : (
@@ -1178,6 +944,7 @@ function App() {
           )}
           {page === "diagnostics" && (
             <>
+              <CommandLookup />
               {snapshot?.diagnosis.warnings?.map((warning, i) => (
                 <div className="notice warning" key={i}>
                   <Icon name="alert" />
@@ -1192,7 +959,7 @@ function App() {
                       <h2>{names[d.language]}</h2>
                       <p>
                         {d.version
-                          ? `${d.version} · ${d.source === "project" ? "seleção do projeto" : "padrão global"}`
+                          ? `${d.version} · padrão global`
                           : "Nenhuma versão selecionada"}
                       </p>
                     </div>
@@ -1232,12 +999,14 @@ function App() {
                     <div className="diagnosis-action">
                       <Icon name="alert" />
                       <p>{d.detail}</p>
-                      <button
-                        className="button small"
-                        onClick={() => setPage("settings")}
-                      >
-                        Como configurar
-                      </button>
+                      {d.status === "activation_required" ? (
+                        <button className="button small" onClick={() => {
+                          const command = `verman exec -- ${d.language}`;
+                          void navigator.clipboard.writeText(command).then(() => setNotice(`Comando copiado: ${command}`)).catch(error => setError(message(error)));
+                        }}>Copiar comando exec</button>
+                      ) : (
+                        <button className="button small" onClick={() => { setLang(d.language); setPage("languages"); }}>Ver ferramentas</button>
+                      )}
                     </div>
                   )}
                 </section>
@@ -1301,19 +1070,11 @@ function App() {
                   </div>
                 </div>
                 <div className="setup-step">
-                  <span className={"step-number " + (project ? "done" : "")}>
-                    {project ? <Icon name="check" /> : "2"}
-                  </span>
+                  <span className="step-number">2</span>
                   <div>
-                    <h3>Escolha uma pasta e suas versões</h3>
-                    <p>
-                      Uma seleção local vale só para o projeto. O padrão global
-                      completa as linguagens que ele não definiu.
-                    </p>
-                    <button className="button" onClick={chooseProject}>
-                      <Icon name="folder" />
-                      Selecionar projeto
-                    </button>
+                    <h3>Instale as ferramentas</h3>
+                    <p>Marque a opção global para usar a versão em qualquer pasta da sua conta Windows.</p>
+                    <button className="button" onClick={() => setPage("languages")}>Ver ferramentas</button>
                   </div>
                 </div>
                 <div className="setup-step">
@@ -1327,7 +1088,7 @@ function App() {
                     </p>
                     <div className="code-block">
                       <code>
-                        verman use php latest
+                        verman install php latest --global
                         <br />
                         php -v
                         <br />
@@ -1336,11 +1097,10 @@ function App() {
                     </div>
                     <button
                       className="primary"
-                      disabled={!project}
                       onClick={terminal}
                     >
                       <Icon name="terminal" />
-                      Abrir terminal do projeto
+                      Abrir terminal
                     </button>
                   </div>
                 </div>
@@ -1360,6 +1120,7 @@ function App() {
               <div className="doc-tabs">
                 {[
                   ["PRIMEIROS_PASSOS", "Primeiros passos"],
+                  ["ATUALIZACOES", "Atualizações e transferência"],
                   ["SUPORTE", "Suporte"],
                   ["CLI_JSON", "CLI e JSON"],
                   ["PROVEDORES", "Provedores"],
@@ -1399,6 +1160,7 @@ function App() {
                               topic &&
                               [
                                 "PRIMEIROS_PASSOS",
+                                "ATUALIZACOES",
                                 "SUPORTE",
                                 "CLI_JSON",
                                 "PROVEDORES",
@@ -1423,7 +1185,7 @@ function App() {
           )}
           <footer className="main-footer">
             <span>Feito para quem quer desenvolver.</span>
-            <span>Seus projetos. Suas versões. Sua máquina.</span>
+            <span>Suas ferramentas e versões.</span>
           </footer>
         </main>
       </div>
@@ -1444,18 +1206,27 @@ function App() {
         </div>
         <h2 id="confirm-title">
           {confirm && actionName[confirm.action]}{" "}
-          {confirm && names[confirm.language]} {confirm?.version}?
+          {confirm?.language && names[confirm.language]} {confirm?.version}?
         </h2>
         <p>
           {confirm?.action === "uninstall"
-            ? "A instalação será removida deste computador. Outros projetos e venvs podem depender dela. Suas seleções não serão apagadas."
+            ? "Ambientes virtuais podem depender desta instalação. A seleção global será preservada."
             : confirm?.action === "repair"
               ? "O pacote será baixado e validado novamente. A instalação anterior será preservada até a publicação da substituta."
-              : "A seleção será salva " +
-                (confirm?.scope === "project"
-                  ? "na pasta do projeto atual."
-                  : "como padrão global. Projetos com seleção própria continuam com prioridade.")}
+              : confirm?.action === "select"
+                ? "Esta versão será o padrão em qualquer pasta da sua conta Windows."
+                : confirm?.action === "update"
+                  ? `O Verman vai preparar ${confirm.version} e substituir ${confirm.expected} como versão global. A versão atual permanece instalada para restauração.`
+                  : confirm?.action === "rollback"
+                    ? "A versão anterior instalada voltará a ser o padrão global."
+                : "A versão ficará disponível na lista de ferramentas instaladas."}
         </p>
+        {confirm?.action === "install" && (
+          <label className="check-label">
+            <input type="checkbox" checked={makeGlobal} onChange={(e) => setMakeGlobal(e.target.checked)} />
+            Definir como versão global para minha conta Windows
+          </label>
+        )}
         {confirm?.action === "uninstall" && (
           <label className="check-label">
             <input
@@ -1478,10 +1249,10 @@ function App() {
             }
             disabled={!!running}
             onClick={() =>
-              confirm && perform({ ...confirm, allow_selected: allowSelected })
+              confirm && perform({ ...confirm, global: confirm.global || makeGlobal, allow_selected: allowSelected })
             }
           >
-            Confirmar {confirm && actionName[confirm.action].toLowerCase()}
+            Confirmar
           </button>
         </div>
       </dialog>
@@ -1504,7 +1275,7 @@ function OperationRow({ op }: { op: Operation }) {
       </span>
       <div>
         <strong>
-          {actionName[op.request.action]} {names[op.request.language]}{" "}
+          {actionName[op.request.action]} {op.request.language && names[op.request.language]}{" "}
           <span className="mono">{op.request.version}</span>
         </strong>
         <p>

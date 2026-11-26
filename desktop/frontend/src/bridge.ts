@@ -6,35 +6,35 @@ const installed: Record<Language, string[]> = {
   php: ["8.5.12"],
   python: ["3.14.10"], bun: [], go: [], dotnet: [], deno: [], git: [], rust: [], composer: [], yarn: [], pnpm: [], vcpkg: [], chocolatey: [],
 };
-const local: Partial<Record<Language, string>> = {
-  node: "22.12.0",
-  php: "8.5.12",
-};
 const global: Partial<Record<Language, string>> = {
   node: "22.11.0",
+  php: "8.5.12",
   python: "3.14.10",
 };
+const previous: Partial<Record<Language, string>> = {};
+function select(language: Language, version: string) {
+  if (global[language] && global[language] !== version) previous[language] = global[language];
+  global[language] = version;
+}
 const operations: Operation[] = [];
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const demo: Bridge = {
-  async Snapshot(dir) {
+  async Snapshot() {
     return {
-      directory: dir || "C:\\Projetos\\meu-app",
-      config_path: dir ? dir + "\\.verman.toml" : "",
       tools: (Object.keys(installed) as Language[]).map((language) => ({
         language,
         installed: [...installed[language]],
-        project_version: dir ? local[language] || "" : "",
         global_version: global[language] || "",
+        previous: installed[language].includes(previous[language] || "") ? previous[language] : undefined,
       })),
       diagnosis: {
         issues: true,
         warnings: [],
         tools: (Object.keys(installed) as Language[]).map((language) => ({
           language,
-          version: local[language] || global[language],
-          source: local[language] ? "project" : "global",
-          installed: true,
+          version: global[language],
+          source: global[language] ? "global" : "none",
+          installed: installed[language].includes(global[language] || ""),
           path_matches: language !== "php",
           uses_shim: language !== "php",
           status: language === "php" ? "activation_required" : "shim_ready",
@@ -46,7 +46,7 @@ const demo: Bridge = {
             "C:\\Users\\voce\\.verman\\installs\\" +
             language +
             "\\" +
-            (local[language] || global[language]) +
+            (global[language]) +
             "\\" +
             language +
             ".exe",
@@ -57,6 +57,45 @@ const demo: Bridge = {
         })),
       },
     } as Snapshot;
+  },
+  async Updates() {
+    return languages.filter(language => global[language]).map(language => {
+      const current = global[language]!;
+      const latest = language === "node" ? "24.0.0" : current;
+      const lts = language === "node" ? "22.12.0" : undefined;
+      return { language, current, installed: [...installed[language]], latest, lts,
+        previous: installed[language].includes(previous[language] || "") ? previous[language] : undefined,
+        latest_update: language === "node" && current !== latest,
+        lts_update: current === "22.11.0" };
+    });
+  },
+  async Which(command) {
+    const owner = command === "npm" || command === "npx" ? "node" : languages.find(language => language === command);
+    if (!owner) return { command, uses_shim: false, status: "not_found", detail: "Comando ausente na prévia." };
+    return {
+      command, owner, global_version: global[owner],
+      path_executable: `C:\\verman\\bin\\${command}.exe`,
+      executable: `C:\\verman\\tools\\${owner}\\${global[owner]}\\${owner}.exe`,
+      uses_shim: true, status: "shim_ready",
+    };
+  },
+  async ExportEnvironment() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ schema: 1, tools: global }, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "verman-environment.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  },
+  async PreviewImport() {
+    const version = "22.12.0";
+    const current = global.node || "";
+    return {
+      manifest: { schema: 1, tools: { node: version } },
+      expected: { node: current },
+      entries: [{ language: "node", current, version, installed: installed.node.includes(version) }],
+    };
   },
   async Catalog(language, history) {
     await wait(220);
@@ -117,16 +156,20 @@ const demo: Bridge = {
       if (op.bytes === op.total) {
         op.status = "succeeded";
         op.finished = new Date().toISOString();
-        if (request.action === "uninstall")
+        if (request.action === "import") {
+          for (const entry of request.plan?.entries || []) {
+            if (!installed[entry.language].includes(entry.version)) installed[entry.language].push(entry.version);
+            select(entry.language, entry.version);
+          }
+        } else if (request.language && request.action === "uninstall")
           installed[request.language] = installed[request.language].filter(
             (v) => v !== request.version,
           );
-        else if (request.action === "install" || request.action === "select") {
+        else if (request.language && ["install", "select", "update", "rollback"].includes(request.action)) {
           if (!installed[request.language].includes(request.version))
             installed[request.language].push(request.version);
-          if (request.action === "select")
-            (request.scope === "project" ? local : global)[request.language] =
-              request.version;
+          if (request.global)
+            select(request.language, request.version);
         }
         clearInterval(timer);
       }
@@ -143,12 +186,9 @@ const demo: Bridge = {
       op.finished = new Date().toISOString();
     }
   },
-  async PickProject() {
-    return "C:\\Projetos\\meu-app";
-  },
   async SetupInfo() {
     return {
-      version: "0.5.4 · prévia",
+      version: "0.6.0 · prévia",
       cli_path: "C:\\verman\\verman.exe",
       cli_exists: true,
       shims: Object.fromEntries(languages.map(language => [language, language !== "php"])) as Record<Language, boolean>,
@@ -156,8 +196,8 @@ const demo: Bridge = {
     };
   },
   async Documentation(topic) {
-    if (topic === "FERRAMENTAS") return "# Ferramentas disponíveis\n\nPrévia com dados simulados. O aplicativo Windows usa os serviços reais.\n\n" + languages.map(language => `- **${names[language]}**: ${descriptions[language]}`).join("\n") + "\n\n```powershell\nverman list bun --available\nverman use bun latest\nbun --version\n```";
-    return "# Primeiros passos\n\nEsta é uma prévia interativa, com dados de demonstração. O aplicativo Windows usa o estado real da sua máquina.\n\n## 1. Configure o PATH\n\nNo instalador, marque a configuração do PATH. Reabra os terminais e o editor uma vez.\n\n## 2. Escolha um projeto\n\nSelecione a pasta do seu projeto e escolha as versões de cada linguagem.\n\n```powershell\nverman use php latest\nphp -v\nverman doctor php\n```\n\n## 3. Abra um terminal\n\nO botão Abrir terminal prepara o ambiente do processo novo. Outros terminais já abertos não são alterados.";
+    if (topic === "FERRAMENTAS") return "# Ferramentas disponíveis\n\nPrévia com dados simulados. O aplicativo Windows usa os serviços reais.\n\n" + languages.map(language => `- **${names[language]}**: ${descriptions[language]}`).join("\n") + "\n\n```powershell\nverman list bun --available\nverman install bun latest --global\nbun --version\n```";
+    return "# Primeiros passos\n\nEsta é uma prévia interativa, com dados de demonstração. O aplicativo Windows usa o estado real da sua máquina.\n\n## 1. Configure o PATH\n\nNo instalador, marque a configuração do PATH. Reabra os terminais e o editor uma vez.\n\n## 2. Instale as ferramentas\n\nMarque a opção global para usar a versão em qualquer pasta da sua conta Windows.\n\n```powershell\nverman install php latest --global\nphp -v\nverman doctor php\n```\n\n## 3. Abra um terminal\n\nO botão Abrir terminal prepara o ambiente do processo novo. Outros terminais já abertos não são alterados.";
   },
   async OpenTerminal() {
     throw Error(

@@ -11,7 +11,7 @@ var Files embed.FS
 
 func Read(topic string) (string, error) {
 	switch topic {
-	case "PRIMEIROS_PASSOS", "SUPORTE", "CLI_JSON", "PROVEDORES", "DESKTOP", "FERRAMENTAS":
+	case "PRIMEIROS_PASSOS", "SUPORTE", "CLI_JSON", "PROVEDORES", "DESKTOP", "FERRAMENTAS", "ATUALIZACOES":
 	default:
 		return "", fmt.Errorf("documentação desconhecida")
 	}

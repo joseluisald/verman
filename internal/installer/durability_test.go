@@ -51,7 +51,7 @@ func TestBusyRuntimePreserved(t *testing.T) {
 	if err != nil || ready != "READY\n" {
 		t.Fatalf("helper: %q %v", ready, err)
 	}
-	if err := Uninstall(context.Background(), t.TempDir(), "node", "22.11.0", true); err == nil {
+	if err := Uninstall(context.Background(), "node", "22.11.0", true); err == nil {
 		t.Fatal("runtime ocupado removido")
 	}
 	if original, err := os.ReadFile(filepath.Join(root, "node")); err != nil || string(original) != "OLD" {
@@ -62,7 +62,7 @@ func TestBusyRuntimePreserved(t *testing.T) {
 	}
 	child.Process.Kill()
 	child.Wait()
-	if err := Uninstall(context.Background(), t.TempDir(), "node", "22.11.0", true); err != nil {
+	if err := Uninstall(context.Background(), "node", "22.11.0", true); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -78,7 +78,7 @@ func TestReadonlyRuntimePreserved(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer os.Chmod(path, 0700)
-	if err := Uninstall(context.Background(), t.TempDir(), "node", "22.11.0", true); err == nil || !strings.Contains(err.Error(), "somente leitura") {
+	if err := Uninstall(context.Background(), "node", "22.11.0", true); err == nil || !strings.Contains(err.Error(), "somente leitura") {
 		t.Fatalf("atributo não respeitado: %v", err)
 	}
 	if data, err := os.ReadFile(path); err != nil || string(data) != "fixture" {

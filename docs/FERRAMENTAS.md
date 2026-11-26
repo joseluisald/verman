@@ -5,11 +5,11 @@ Windows x64. Todas usam os mesmos comandos:
 ```powershell
 verman list bun --available
 verman install bun latest
-verman use bun latest
+verman install bun latest --global
 bun --version
 ```
 
-Troque `bun` pelo nome abaixo. `use` baixa se necessário e salva a versão exata no projeto. `global` define o padrão. Por padrão, o instalador adiciona `C:\verman\bin` ao PATH do usuário. Reabra o terminal e o editor.
+Troque `bun` pelo nome abaixo. `install --global` baixa se necessário e define a versão exata como padrão na conta Windows. Por padrão, o instalador adiciona `C:\verman\bin` ao PATH do usuário. Reabra o terminal e o editor.
 
 | Nome no Verman | Comandos | Observação |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Troque `bun` pelo nome abaixo. `use` baixa se necessário e salva a versão exat
 | deno | deno | Runtime JavaScript/TypeScript. |
 | git | git | MinGit portátil, sem Git Bash ou interface gráfica. |
 | rust | rustc, rustdoc, cargo, rustup | Toolchain MSVC mínima; diretórios cargo/rustup próprios. |
-| composer | composer | Selecione PHP antes: `verman use php latest`. |
+| composer | composer | Selecione PHP antes: `verman install php latest --global`. |
 | yarn | yarn, yarnpkg | Yarn moderno; selecione Node antes. |
 | pnpm | pnpm | Executável nativo; os projetos podem precisar de Node. |
 | vcpkg | vcpkg | Ferramenta e bundle oficiais; builds exigem Git/CMake/compiladores. |
@@ -32,12 +32,12 @@ Troque `bun` pelo nome abaixo. `use` baixa se necessário e salva a versão exat
 
 ```powershell
 verman list dotnet --available
-verman use dotnet latest
+verman install dotnet latest --global
 verman exec -- dotnet --version
 verman exec -- dotnet --list-sdks
 ```
 
-A seleção por projeto aponta para uma instalação x64. O próprio `dotnet` aplica as regras de versão e `rollForward` do `global.json`. Se o projeto exigir outro SDK, selecione uma versão compatível com `verman use dotnet <versão>`. Runtimes avulsos, .NET Framework e workloads como MAUI ficam fora deste provedor.
+A seleção global aponta para uma instalação x64. O próprio `dotnet` aplica as regras de versão e `rollForward` do `global.json`. Se o projeto exigir outro SDK, selecione uma versão compatível com `verman install dotnet <versão> --global`. Runtimes avulsos, .NET Framework e workloads como MAUI ficam fora deste provedor.
 
 ## PHP com erro de certificado SSL/TLS
 
@@ -58,11 +58,11 @@ Confira os valores com `verman exec -- php -i | Select-String 'curl.cainfo|opens
 ## Composer e Yarn
 
 ```powershell
-verman use node lts
-verman use yarn latest
+verman install node lts --global
+verman install yarn latest --global
 yarn --version
-verman use php latest
-verman use composer latest
+verman install php latest --global
+verman install composer latest --global
 composer --version
 ```
 

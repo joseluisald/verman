@@ -5,17 +5,17 @@ O alvo validado é Windows/amd64, usando PowerShell e Git Bash/sh. Runtimes nati
 ## Primeiro uso
 
 1. Extraia o pacote ou compile o executável com o Go declarado em `go.mod`.
-2. Consulte `verman list php --available` e selecione com `verman use php latest` dentro do projeto. `use` instala se necessário e grava a versão exata.
+2. Consulte `verman list php --available` e selecione com `verman install php latest --global`. A seleção global grava a versão exata.
 3. Configure os shims uma vez: `scripts/setup-path.ps1 -Scope User`. Se o script identificar runtimes no PATH do sistema, use `-Scope Machine` em PowerShell administrador. Esse escopo instala em Program Files e salva um backup antes de mudar o PATH.
 4. Reabra terminais e editor uma vez. Depois, `php -v` consulta a seleção do diretório atual a cada execução. `verman doctor php` ajuda a verificar a precedência.
 
-`verman setup` sozinho instala os shims, sem alterar o PATH. `use` nunca reescreve o PATH persistente. Sem shims, `verman exec -- php -v` executa com o ambiente do projeto; `env` e `init` continuam alternativas para ativar a sessão. Aliases/funções têm precedência própria: no PowerShell confira `Get-Command php -All`. Não remova instalações externas para resolver uma divergência.
+`verman setup` sozinho instala os shims, sem alterar o PATH. `install --global` usa os shims configurados no PATH. Sem shims, `verman exec -- php -v` executa com as versões globais; `env` e `init` continuam alternativas para ativar a sessão. Aliases/funções têm precedência própria: no PowerShell confira `Get-Command php -All`. Não remova instalações externas para resolver uma divergência.
 
 Antes de trocar Python, desative venv/Conda. O Verman seleciona a versão base; não migra um venv já criado. Crie outro ambiente com o Python desejado e reinstale as dependências do projeto. `doctor` informa `VIRTUAL_ENV`/`CONDA_PREFIX` e recomenda essa ação; a CLI não desativa ambientes automaticamente.
 
 ## Offline e indisponibilidade
 
-`list` local, `doctor`, `verify`, `recover`, `exec` e os shims não consultam rede. `use`/`global` com versão exata já instalada também funcionam offline. `--offline` bloqueia a rede nos serviços de instalação/resolução e permite ler catálogos previamente armazenados, mesmo antigos, com aviso. `--refresh` é incompatível com `--offline`.
+`list` local, `doctor`, `verify`, `recover`, `exec` e os shims não consultam rede. `install --global` e `global` com versão exata já instalada também funcionam offline. `--offline` bloqueia a rede nos serviços de instalação/resolução e permite ler catálogos previamente armazenados, mesmo antigos, com aviso. `--refresh` é incompatível com `--offline`.
 
 O cache remoto vale por uma hora e é separado por linguagem/plataforma e por consulta atual/histórica. Falha de atualização permite usar um cache válido anterior, com data e aviso. Um cache antigo não prova que o arquivo continua disponível. Instalar/reparar exige reconsultar checksums na origem e baixar o pacote; não há cache offline de pacotes nesta entrega. `latest`/`lts` podem ser resolvidos por um catálogo local, mas só selecionam offline uma versão que já esteja instalada.
 

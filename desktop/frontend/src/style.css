@@ -1641,3 +1641,43 @@ dialog p {
     scroll-behavior: auto !important;
   }
 }
+.developer-tools {
+  display: grid;
+  gap: 20px;
+}
+.developer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.developer-feedback,
+.import-preview {
+  margin: 0;
+  padding: 16px 22px;
+}
+.import-preview {
+  border-top: 1px solid #e7ece4;
+}
+.versions-table td:first-child small {
+  white-space: normal;
+  min-width: 9rem;
+}
+.import-preview ul {
+  list-style: none;
+  padding: 0;
+}
+.import-preview li {
+  padding: 8px 0;
+}
+.import-preview small {
+  display: block;
+  margin-top: 4px;
+}
+.command-lookup form,
+.command-lookup dl {
+  margin-top: 14px;
+}
+.command-lookup dd {
+  overflow-wrap: anywhere;
+}

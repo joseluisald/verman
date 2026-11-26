@@ -43,20 +43,26 @@ func ResolveVersionEvents(ctx context.Context, language, requested string, sink 
 }
 
 func resolveAlias(language, alias string, items []Artifact) (string, error) {
+	best := CatalogCandidate(language, alias == "lts", items)
+	if best == "" {
+		return "", fmt.Errorf("nenhuma versão compatível para %s %s", language, alias)
+	}
+	return best, nil
+}
+
+// CatalogCandidate retorna a versão instalável mais recente, se houver.
+func CatalogCandidate(language string, lts bool, items []Artifact) string {
 	best := ""
 	for _, item := range items {
 		if !Describe(item).Installable {
 			continue
 		}
-		if item.Language != language || (alias == "lts" && !item.LTS) {
+		if item.Language != language || (lts && !item.LTS) {
 			continue
 		}
 		if best == "" || versionGreater(item.Version, best) {
 			best = item.Version
 		}
 	}
-	if best == "" {
-		return "", fmt.Errorf("nenhuma versão compatível para %s %s", language, alias)
-	}
-	return best, nil
+	return best
 }

@@ -15,7 +15,7 @@ import (
 func TestTerminalKeepsVerifiedShimsBeforeDirectRuntime(t *testing.T) {
 	_, project := isolatedService(t)
 	fixture(t, "node", "22.11.0")
-	if err := config.SaveProjectTool(project, "node", "22.11.0"); err != nil {
+	if err := config.SaveGlobalTool("node", "22.11.0"); err != nil {
 		t.Fatal(err)
 	}
 	shims := t.TempDir()

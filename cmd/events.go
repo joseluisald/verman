@@ -64,7 +64,7 @@ func renderOperationEvents(out, diagnostics io.Writer, mode string) installer.Ev
 
 func commandEvents(cmd *cobra.Command) installer.EventSink {
 	if os.Getenv("VIRTUAL_ENV") != "" || os.Getenv("CONDA_PREFIX") != "" {
-		fmt.Fprintln(cmd.ErrOrStderr(), "Aviso: ambiente virtual ativo; use troca a versão base, sem migrar o venv. Desative-o antes de usar a nova seleção.")
+		fmt.Fprintln(cmd.ErrOrStderr(), "Aviso: ambiente virtual ativo; a seleção global troca a versão base, sem migrar o venv. Desative-o antes de usar a nova seleção.")
 	}
 	mode, _ := cmd.Flags().GetString("progress")
 	if mode == "" {
@@ -85,11 +85,7 @@ func invocationPowerShell() string {
 }
 
 func writeSelection(out io.Writer, result application.SelectionResult) error {
-	scope := "projeto"
-	if result.Scope == application.Global {
-		scope = "global (o projeto tem prioridade)"
-	}
-	_, err := fmt.Fprintf(out, "✔ Seleção salva (%s): %s %s\nConfiguração: %s\nEste comando não altera o terminal atual.\n", scope, result.Language, result.Version, result.ConfigPath)
+	_, err := fmt.Fprintf(out, "✔ Seleção salva (global): %s %s\nConfiguração: %s\nEste comando não altera o terminal atual.\n", result.Language, result.Version, result.ConfigPath)
 	if err != nil {
 		return err
 	}

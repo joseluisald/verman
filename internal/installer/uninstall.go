@@ -12,33 +12,22 @@ import (
 	"github.com/joseluisald/verman/internal/tool"
 )
 
-// Uninstall não muda o TOML e não procura referências em outros projetos.
-func Uninstall(ctx context.Context, dir, language, version string, allowSelected bool) error {
+// Uninstall preserva a configuração global.
+func Uninstall(ctx context.Context, language, version string, allowSelected bool) error {
 	if err := tool.Validate(language, version); err != nil {
 		return err
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	cfg, err := config.LoadProjectConfig(dir)
-	if err != nil {
-		return err
-	}
-	global, err := config.LoadGlobalConfig()
-	if err != nil {
-		return err
-	}
-	if (cfg.Tools[language] == version || global.Tools[language] == version) && !allowSelected {
-		return fmt.Errorf("%s %s está selecionado pelo projeto atual ou globalmente; remover deixará sua seleção sem instalação. Use --allow-selected para permitir; as configurações serão mantidas", language, version)
-	}
 	destination, err := config.InstallDir(language, version)
 	if err != nil {
 		return err
 	}
-	return uninstallAt(ctx, filepath.Dir(filepath.Dir(destination)), language, version)
+	return uninstallAt(ctx, filepath.Dir(filepath.Dir(destination)), language, version, allowSelected)
 }
 
-func uninstallAt(ctx context.Context, installRoot, language, version string) (resultErr error) {
+func uninstallAt(ctx context.Context, installRoot, language, version string, allowSelected bool) (resultErr error) {
 	if err := tool.Validate(language, version); err != nil {
 		return err
 	}
@@ -90,6 +79,14 @@ func uninstallAt(ctx context.Context, installRoot, language, version string) (re
 		return err
 	}
 	defer unlock()
+	// Select mantém um lease desta versão até gravar a configuração global.
+	global, err := config.LoadGlobalConfig()
+	if err != nil {
+		return err
+	}
+	if global.Tools[language] == version && !allowSelected {
+		return fmt.Errorf("%s %s está selecionado globalmente; remover deixará sua seleção sem instalação. Use --allow-selected para permitir; as configurações serão mantidas", language, version)
+	}
 	if err := recoverTransaction(parent, version); err != nil {
 		return err
 	}

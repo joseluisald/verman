@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestGlobalPrecedenceAndRemoval(t *testing.T) {
+func TestGlobalSelectionIgnoresLegacyProject(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
@@ -21,8 +21,8 @@ func TestGlobalPrecedenceAndRemoval(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg, err := LoadEffectiveConfig(project)
-	if err != nil || cfg.Tools["node"] != "22.12.0" || cfg.Tools["php"] != "8.4.27" {
-		t.Fatalf("precedência: %#v %v", cfg, err)
+	if err != nil || cfg.Tools["node"] != "22.11.0" || cfg.Tools["php"] != "8.4.27" {
+		t.Fatalf("seleção global: %#v %v", cfg, err)
 	}
 	global, err := LoadGlobalConfig()
 	if err != nil || global.Tools["node"] != "22.11.0" {

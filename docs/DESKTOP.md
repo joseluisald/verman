@@ -5,13 +5,14 @@ O desktop usa Wails v2.17.1, React e TypeScript, com WebView2. O backend chama `
 ## Telas e uso
 
 - **Visão geral:** runtimes instalados, seleções e resumo de diagnóstico.
-- **Linguagens:** catálogo, histórico, busca, instalar, selecionar no projeto/global, verificar, reparar, recuperar e remover com confirmação.
+- **Linguagens:** catálogo, histórico, busca, instalar, definir como global, verificar, reparar, recuperar e remover com confirmação.
 - **Projetos:** seleção da pasta pelo diálogo nativo, versões locais/fallback e abertura de terminal com ambiente preparado.
 - **Operações:** progresso, cancelamento e histórico da sessão. Uma operação por janela; locks nativos coordenam a CLI e outras janelas.
 - **Diagnóstico:** esperado/encontrado, shims, instalação ausente e venv/Conda, sem executar runtimes.
-- **Configuração inicial e documentação:** guia offline e instruções executáveis para o PATH, CLI e primeiro projeto.
+- **Atualizações:** compara o catálogo com as versões locais, restaura uma versão global anterior e transfere o ambiente por JSON.
+- **Configuração inicial e documentação:** guia offline e instruções executáveis para o PATH, CLI e instalação de ferramentas.
 
-Pastas recentes ficam no armazenamento local do WebView. Seleções reais continuam nos mesmos TOMLs da CLI. O desktop não altera o ambiente de terminais já abertos. O botão Abrir terminal prepara o ambiente somente do processo novo. Remover um runtime não varre referências de outros projetos ou venvs.
+O desktop e a CLI compartilham a seleção global armazenada em `~/.verman/config.toml`. A opção global vale em qualquer pasta da conta Windows atual. **Abrir terminal** inicia um processo na pasta pessoal com o ambiente configurado.
 
 A prévia no navegador usa dados de demonstração identificados. Não instala runtimes nem executa comandos da máquina. O executável Windows conecta a interface aos serviços reais.
 
@@ -19,19 +20,19 @@ A prévia no navegador usa dados de demonstração identificados. Não instala r
 
 Use o Go de `go.mod`, Node compatível com Vite e o compilador Inno Setup. As versões npm estão fixadas no package-lock. Não é necessário instalar a CLI do Wails globalmente.
 
-O build reconhece `npm.exe` do Verman e `npm.cmd` do Node tradicional. Se usar Verman, selecione Node na raiz com `verman use node lts` e confira `npm --version`. Não precisa instalar outro Node para obter `npm.cmd`.
+O build reconhece `npm.exe` do Verman e `npm.cmd` do Node tradicional. Se usar Verman, selecione Node com `verman install node lts --global` e confira `npm --version`. Não precisa instalar outro Node para obter `npm.cmd`.
 
 O logo é exportado automaticamente para ICO em vários tamanhos e incorporado ao executável do desktop antes de empacotar. O instalador, suas telas, o desinstalador e os atalhos do aplicativo usam o mesmo logo. Para criar o atalho, marque **Criar atalho na área de trabalho** no instalador. O ícone e as imagens são instalados em `{app}\assets`.
 
 ```powershell
-& ./scripts/build-windows.ps1 -Version 0.5.4 -InnoCompiler 'CAMINHO\ISCC.exe'
+& ./scripts/build-windows.ps1 -Version 0.6.0 -InnoCompiler 'CAMINHO\ISCC.exe'
 ```
 
 O script executa npm ci/build, compila CLI e desktop com tags desktop/production, prepara shims em uma pasta do payload (sem mudar o PATH da máquina), renderiza a documentação HTML e compila o instalador. `-SkipInstaller` permite gerar somente o payload. `-SkipNpmInstall` reutiliza dependências já instaladas quando o lockfile não mudou.
 
 Os bundles de frontend são gerados e ignorados no Git; compile a interface antes de compilar/distribuir o desktop. O `.gitkeep` permite compilar os testes Go em um checkout novo, mas não substitui o build da UI. O compilador Inno Setup 7.1.1 usado na revisão local identificou a edição como “Non-commercial use only”; verifique/adquira a licença aplicável antes de produzir uma distribuição comercial. Essa licença do compilador é independente da licença do aplicativo e de suas bibliotecas.
 
-O instalador gerado fica em `dist/Verman-Setup-0.5.4-windows-amd64.exe` e o checksum fica ao lado. O payload em `dist/windows/payload` também pode ser usado para revisão. O build não gera executáveis na raiz.
+O instalador gerado fica em `dist/Verman-Setup-0.6.0-windows-amd64.exe` e o checksum fica ao lado. O payload em `dist/windows/payload` também pode ser usado para revisão. O build não gera executáveis na raiz.
 
 Para desenvolver a interface:
 

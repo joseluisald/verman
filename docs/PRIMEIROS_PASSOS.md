@@ -20,20 +20,20 @@ verman --version
 
 ## 2. Escolha as versões
 
-No desktop: **Selecionar projeto → Ferramentas → Instalar → Usar no projeto**.
+No desktop: **Ferramentas → Instalar**. Marque **Definir como versão global para minha conta Windows** para usar a versão em qualquer pasta.
 
-Ou, no terminal, dentro da pasta do projeto:
+Ou, no terminal:
 
 ```powershell
-verman use php latest
+verman install php latest --global
 php -v
-verman use node lts
+verman install node lts --global
 node --version
-verman use python latest
+verman install python latest --global
 python --version
 ```
 
-**Instalar** baixa uma versão. **Usar no projeto** salva a escolha dessa pasta. **Padrão global** vale quando o projeto não define uma versão.
+Uma instalação sem a opção global só adiciona a versão à lista de instaladas. Para trocar o padrão por uma versão que já está instalada, use **Definir como global** ou `verman global <ferramenta> <versão>`. Os arquivos `.verman.toml` anteriores são preservados e a CLI usa a configuração global.
 
 ## Se não funcionar
 
@@ -46,5 +46,7 @@ O desktop precisa de WebView2; o instalador avisa se estiver ausente. O PHP pode
 Não precisa instalar Go ou Node para usar o pacote pronto. Seus runtimes e projetos são preservados ao desinstalar o aplicativo.
 
 Também disponíveis Bun, Go, .NET, Deno, Git, Rust, Composer, Yarn, pnpm, vcpkg e Chocolatey. Veja [Ferramentas e dependências](FERRAMENTAS.md).
+
+Para atualizar versões, voltar à anterior ou levar seu ambiente para outro computador, consulte [Atualizações e transferência](ATUALIZACOES.md).
 
 Mais detalhes: [Suporte](SUPORTE.md) · [Desktop e build](DESKTOP.md) · [CLI/JSON](CLI_JSON.md).

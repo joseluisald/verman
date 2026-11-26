@@ -2,11 +2,13 @@
 
 ## Objetivo
 
-Construir um gerenciador de versões de runtimes e ferramentas, inspirado no nvm, para Node.js, PHP, Python, Bun, Go, Deno, Git, Rust, Composer, Yarn, pnpm, vcpkg e Chocolatey no Windows/amd64. Cada projeto declara suas versões e executa as ferramentas correspondentes sem instalações manuais repetidas.
+Construir um gerenciador de versões de runtimes e ferramentas, inspirado no nvm, para Node.js, PHP, Python, Bun, Go, Deno, Git, Rust, Composer, Yarn, pnpm, vcpkg e Chocolatey no Windows/amd64. Cada conta Windows pode definir a versão padrão de cada ferramenta para qualquer pasta. Desde 0.5.6, a CLI usa `install --global` e o desktop oferece a opção global ao instalar. `global` gerencia versões padrão no perfil. Arquivos `.verman.toml` existentes são preservados e deixaram de participar da resolução. As descrições de seleção por projeto abaixo registram o comportamento anterior à 0.5.6.
 
 O núcleo e a CLI usam Go. O desktop Windows usa Wails v2.17.1 e React/TypeScript, chamando os mesmos serviços. Preserve essa separação; não reescreva o núcleo nem use stdout da CLI como API do desktop. A landing page em `verman-frontend-lp` foi autorizada em 18/11/2026: Astro, Tailwind CSS e Alpine.js, mesmas cores/logo e capturas reais do desktop. O trabalho é local; não publicar nem registrar hospedagem sem solicitação.
 
 ## Estado atual confirmado
+
+- Desde 0.6.0, o estado global registra a seleção anterior por ferramenta no mesmo TOML e lock. `outdated`, `update`, `rollback`, `which`, `export` e `import` usam casos de uso compartilhados com a UI. A importação valida versões exatas e dependências, prepara os downloads e publica as seleções em uma única gravação. A consulta `which` trabalha com o PATH recebido e o plano do Verman, sem executar a ferramenta.
 
 Esta descrição corresponde ao código de novembro de 2026. Atualize-a quando o comportamento mudar. Os Steps 1 a 9 estão implementados dentro do escopo Windows/amd64, incluindo PowerShell, Git Bash/sh, hooks opcionais, exec, seleção global, aliases e pacote local versionado.
 

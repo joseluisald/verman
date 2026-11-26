@@ -2,8 +2,8 @@ export type Language = "node" | "php" | "python" | "bun" | "go" | "dotnet" | "de
 export type Runtime = {
   language: Language;
   installed: string[];
-  project_version: string;
   global_version: string;
+  previous?: string;
 };
 export type Diagnosis = {
   language: Language;
@@ -19,8 +19,6 @@ export type Diagnosis = {
   detail?: string;
 };
 export type Snapshot = {
-  directory: string;
-  config_path: string;
   tools: Runtime[];
   diagnosis: {
     issues: boolean;
@@ -55,11 +53,41 @@ export type Catalog = {
 };
 export type Request = {
   action: string;
-  language: Language;
+  language: Language | "";
   version: string;
-  directory: string;
-  scope: "project" | "global";
+  global: boolean;
   allow_selected: boolean;
+  expected?: string;
+  offline?: boolean;
+  plan?: ImportPlan;
+};
+export type UpdateStatus = {
+  language: Language;
+  current: string;
+  installed: string[];
+  latest?: string;
+  lts?: string;
+  previous?: string;
+  latest_update: boolean;
+  lts_update: boolean;
+  warning?: string;
+  error?: string;
+};
+export type CommandResolution = {
+  command: string;
+  owner?: Language;
+  global_version?: string;
+  path_executable?: string;
+  uses_shim: boolean;
+  executable?: string;
+  arguments?: string[];
+  status: string;
+  detail?: string;
+};
+export type ImportPlan = {
+  manifest: { schema: number; tools: Partial<Record<Language, string>> };
+  expected: Partial<Record<Language, string>>;
+  entries: { language: Language; current: string; version: string; installed: boolean; problem?: string }[];
 };
 export type Operation = {
   id: string;
@@ -82,7 +110,11 @@ export type Setup = {
   message: string;
 };
 export type Bridge = {
-  Snapshot(dir: string): Promise<Snapshot>;
+  Snapshot(): Promise<Snapshot>;
+  Updates(offline: boolean): Promise<UpdateStatus[]>;
+  Which(command: string): Promise<CommandResolution>;
+  ExportEnvironment(): Promise<boolean>;
+  PreviewImport(): Promise<ImportPlan | null>;
   Catalog(
     lang: Language,
     history: boolean,
@@ -92,10 +124,9 @@ export type Bridge = {
   Start(r: Request): Promise<string>;
   Operations(): Promise<Operation[]>;
   Cancel(id: string): Promise<void>;
-  PickProject(): Promise<string>;
   SetupInfo(): Promise<Setup>;
   Documentation(topic: string): Promise<string>;
-  OpenTerminal(dir: string): Promise<void>;
+  OpenTerminal(): Promise<void>;
 };
 declare global {
   interface Window {

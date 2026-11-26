@@ -1,16 +1,19 @@
 {
     "application":  "Verman",
-    "version":  "0.5.2",
+    "version":  "0.6.0",
     "executable":  "dist/windows/payload/verman-desktop.exe",
-    "source":  "Aplicativo Windows nativo Wails, com servicos Go reais",
-    "capture":  "Captura direta da janela visivel pelo Windows, sem reconstruir a interface",
+    "source":  "Aplicativo Windows nativo Wails com servicos Go reais",
+    "capture":  "Captura direta da janela nativa pelo Windows",
     "isolated_profile":  true,
-    "installed_runtime":  "Node.js 22.12.0 instalado pela CLI oficial em perfil privado para demonstracao",
+    "installed_runtime":  "Node.js 22.11.0 e 26.13.1 instalados de fontes oficiais em perfil isolado",
     "persistent_user_environment_changed":  false,
-    "captured_at":  "2026-11-18T23:54:55.8101301Z",
+    "captured_at":  "2026-11-26T19:42:37.0181914Z",
     "screens":  [
                     "visao-geral.png",
                     "ferramentas.png",
-                    "documentacao.png"
+                    "documentacao.png",
+                    "instalacao.png",
+                    "atualizacoes.png",
+                    "restaurar.png"
                 ]
 }

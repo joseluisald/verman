@@ -39,8 +39,8 @@ func prepare(out string) error {
 		}
 	}
 	converter := goldmark.New(goldmark.WithExtensions(extension.GFM))
-	topics := []string{"PRIMEIROS_PASSOS", "SUPORTE", "CLI_JSON", "PROVEDORES", "DESKTOP", "FERRAMENTAS"}
-	nav := `<nav aria-label="Documentação"><a href="index.html">Documentação</a> · <a href="PRIMEIROS_PASSOS.html">Primeiros passos</a> · <a href="SUPORTE.html">Suporte</a> · <a href="CLI_JSON.html">CLI</a> · <a href="FERRAMENTAS.html">Ferramentas</a> · <a href="PROVEDORES.html">Provedores</a> · <a href="DESKTOP.html">Desktop</a></nav>`
+	topics := []string{"PRIMEIROS_PASSOS", "SUPORTE", "CLI_JSON", "PROVEDORES", "DESKTOP", "FERRAMENTAS", "ATUALIZACOES"}
+	nav := `<nav aria-label="Documentação"><a href="index.html">Documentação</a> · <a href="PRIMEIROS_PASSOS.html">Primeiros passos</a> · <a href="SUPORTE.html">Suporte</a> · <a href="CLI_JSON.html">CLI</a> · <a href="FERRAMENTAS.html">Ferramentas</a> · <a href="PROVEDORES.html">Provedores</a> · <a href="DESKTOP.html">Desktop</a> · <a href="ATUALIZACOES.html">Atualizações</a></nav>`
 	for _, topic := range topics {
 		content, err := docs.Read(topic)
 		if err != nil {
@@ -60,7 +60,7 @@ func prepare(out string) error {
 			return err
 		}
 	}
-	index := `<p class="eyebrow">VERMAN · DOCUMENTAÇÃO OFFLINE</p><h1>Seu ambiente começa aqui.</h1><p>CLI e desktop usam as mesmas instalações e seleções, sem conta ou telemetria.</p><p><a class="cta" href="PRIMEIROS_PASSOS.html">Configurar e começar →</a></p><h2>Guias</h2><ul><li><a href="FERRAMENTAS.html">Ferramentas e dependências</a></li><li><a href="PRIMEIROS_PASSOS.html">Instalação e primeiro projeto</a></li><li><a href="SUPORTE.html">Offline, diagnóstico e suporte</a></li><li><a href="CLI_JSON.html">Contrato da CLI e códigos de saída</a></li><li><a href="PROVEDORES.html">Catálogos, origem e plataformas</a></li><li><a href="DESKTOP.html">Aplicativo desktop e atualização</a></li></ul>`
+	index := `<p class="eyebrow">VERMAN · DOCUMENTAÇÃO OFFLINE</p><h1>Seu ambiente começa aqui.</h1><p>CLI e desktop usam as mesmas instalações e seleções, sem conta ou telemetria.</p><p><a class="cta" href="PRIMEIROS_PASSOS.html">Configurar e começar →</a></p><h2>Guias</h2><ul><li><a href="FERRAMENTAS.html">Ferramentas e dependências</a></li><li><a href="PRIMEIROS_PASSOS.html">Instalação e primeiros passos</a></li><li><a href="SUPORTE.html">Offline, diagnóstico e suporte</a></li><li><a href="CLI_JSON.html">Contrato da CLI e códigos de saída</a></li><li><a href="PROVEDORES.html">Catálogos, origem e plataformas</a></li><li><a href="DESKTOP.html">Aplicativo desktop e atualização</a></li><li><a href="ATUALIZACOES.html">Atualizações e transferência de ambiente</a></li></ul>`
 	return os.WriteFile(filepath.Join(out, "docs", "index.html"), []byte(document("Documentação", nav+index)), 0600)
 }
 func document(title, body string) string {

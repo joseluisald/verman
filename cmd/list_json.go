@@ -13,11 +13,7 @@ type localLanguage struct {
 	GlobalVersion  string   `json:"global_version"`
 }
 
-func localListData(dir string, args []string) ([]localLanguage, error) {
-	project, err := config.LoadProjectConfig(dir)
-	if err != nil {
-		return nil, err
-	}
+func localListData(_ string, args []string) ([]localLanguage, error) {
 	global, err := config.LoadGlobalConfig()
 	if err != nil {
 		return nil, err
@@ -35,7 +31,7 @@ func localListData(dir string, args []string) ([]localLanguage, error) {
 		if versions == nil {
 			versions = []string{}
 		}
-		result = append(result, localLanguage{lang, versions, project.Tools[lang], global.Tools[lang]})
+		result = append(result, localLanguage{lang, versions, "", global.Tools[lang]})
 	}
 	return result, nil
 }

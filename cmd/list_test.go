@@ -22,10 +22,10 @@ func TestLocalListSelection(t *testing.T) {
 	if err := os.Mkdir(child, 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := config.SaveProjectTool(project, "node", "22.11.0"); err != nil {
+	if err := config.SaveGlobalTool("node", "22.11.0"); err != nil {
 		t.Fatal(err)
 	}
-	if err := config.SaveProjectTool(project, "php", "8.4.1"); err != nil {
+	if err := config.SaveGlobalTool("php", "8.4.1"); err != nil {
 		t.Fatal(err)
 	}
 	root, err := config.InstallDir("node", "22.11.0")
@@ -49,7 +49,7 @@ func TestLocalListSelection(t *testing.T) {
 	if err := writeLocalList(&output, child, nil); err != nil {
 		t.Fatal(err)
 	}
-	for _, text := range []string{"node — 1", "Seleção do projeto: 22.11.0 (instalada;", "Seleção do projeto: 8.4.1 (não instalada;", "python — 0", "Seleção do projeto: nenhuma.", "Provedor de instalação: PHP oficial"} {
+	for _, text := range []string{"node — 1", "Seleção global: 22.11.0 (instalada).", "Seleção global: 8.4.1 (não instalada).", "python — 0", "Provedor de instalação: PHP oficial"} {
 		if !strings.Contains(output.String(), text) {
 			t.Errorf("saída sem %q: %s", text, &output)
 		}
@@ -65,15 +65,15 @@ func TestLocalListSelection(t *testing.T) {
 	if err := writeAvailableList(&output, child, "node", installer.Catalog{Platform: installer.Platform{OS: runtime.GOOS, Arch: runtime.GOARCH}, Artifacts: []installer.Artifact{{Language: "node", Version: "22.11.0"}, {Language: "node", Version: "22.12.0"}}}); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(output.String(), "22.11.0 [instalada] [selecionada no projeto]") || !strings.Contains(output.String(), "22.12.0\n") {
+	if !strings.Contains(output.String(), "22.11.0 [instalada] [selecionada globalmente]") || !strings.Contains(output.String(), "22.12.0\n") {
 		t.Fatalf("catálogo remoto: %s", &output)
 	}
 	if err := os.WriteFile(filepath.Join(project, config.ProjectFileName), []byte("[invalid"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	output.Reset()
-	if err := writeLocalList(&output, child, nil); err == nil || output.Len() != 0 {
-		t.Fatalf("TOML inválido: %q, %v", &output, err)
+	if err := writeLocalList(&output, child, nil); err != nil || !strings.Contains(output.String(), "22.11.0 (instalada)") {
+		t.Fatalf("TOML legado afetou a listagem: %q, %v", &output, err)
 	}
 }
 

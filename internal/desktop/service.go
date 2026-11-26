@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sort"
 	"sync"
 	"time"
@@ -20,16 +19,14 @@ import (
 )
 
 type Runtime struct {
-	Language       string   `json:"language"`
-	Installed      []string `json:"installed"`
-	ProjectVersion string   `json:"project_version"`
-	GlobalVersion  string   `json:"global_version"`
+	Language      string   `json:"language"`
+	Installed     []string `json:"installed"`
+	GlobalVersion string   `json:"global_version"`
+	Previous      string   `json:"previous,omitempty"`
 }
 type Snapshot struct {
-	Directory  string                       `json:"directory"`
-	ConfigPath string                       `json:"config_path"`
-	Tools      []Runtime                    `json:"tools"`
-	Diagnosis  application.DiagnosticReport `json:"diagnosis"`
+	Tools     []Runtime                    `json:"tools"`
+	Diagnosis application.DiagnosticReport `json:"diagnosis"`
 }
 type Release struct {
 	Version   string                     `json:"version"`
@@ -47,12 +44,14 @@ type Catalog struct {
 	Stale     bool      `json:"stale"`
 }
 type Request struct {
-	Action        string            `json:"action"`
-	Language      string            `json:"language"`
-	Version       string            `json:"version"`
-	Directory     string            `json:"directory"`
-	Scope         application.Scope `json:"scope"`
-	AllowSelected bool              `json:"allow_selected"`
+	Action        string                  `json:"action"`
+	Language      string                  `json:"language"`
+	Version       string                  `json:"version"`
+	Global        bool                    `json:"global"`
+	AllowSelected bool                    `json:"allow_selected"`
+	Expected      string                  `json:"expected,omitempty"`
+	Offline       bool                    `json:"offline,omitempty"`
+	Plan          *application.ImportPlan `json:"plan,omitempty"`
 }
 type Operation struct {
 	ID        string     `json:"id"`
@@ -80,34 +79,8 @@ func New(ctx context.Context) *Service {
 	s.run = execute
 	return s
 }
-func projectDirectory(dir string) (string, error) {
-	if dir == "" || !filepath.IsAbs(dir) {
-		return "", fault.Usage("selecione uma pasta de projeto com caminho absoluto")
-	}
-	resolved, err := filepath.EvalSymlinks(dir)
-	if err != nil {
-		return "", err
-	}
-	info, err := os.Stat(resolved)
-	if err != nil {
-		return "", err
-	}
-	if !info.IsDir() {
-		return "", fault.Usage("o projeto precisa ser uma pasta")
-	}
-	return resolved, nil
-}
-func (s *Service) Snapshot(dir string) (Snapshot, error) {
-	var err error
-	if dir == "" {
-		dir, err = os.UserHomeDir()
-	} else {
-		dir, err = projectDirectory(dir)
-	}
-	if err != nil {
-		return Snapshot{}, err
-	}
-	project, path, err := config.LoadProjectConfigWithPath(dir)
+func (s *Service) Snapshot() (Snapshot, error) {
+	dir, err := os.UserHomeDir()
 	if err != nil {
 		return Snapshot{}, err
 	}
@@ -119,7 +92,7 @@ func (s *Service) Snapshot(dir string) (Snapshot, error) {
 	if err != nil {
 		return Snapshot{}, err
 	}
-	result := Snapshot{Directory: dir, ConfigPath: path, Tools: []Runtime{}, Diagnosis: report}
+	result := Snapshot{Tools: []Runtime{}, Diagnosis: report}
 	for _, lang := range tool.Languages() {
 		versions, err := installer.ListInstalled(lang)
 		if err != nil {
@@ -128,10 +101,36 @@ func (s *Service) Snapshot(dir string) (Snapshot, error) {
 		if versions == nil {
 			versions = []string{}
 		}
-		result.Tools = append(result.Tools, Runtime{lang, versions, project.Tools[lang], global.Tools[lang]})
+		previous := global.Previous[lang]
+		if previous != "" && !installer.IsInstalled(lang, previous) {
+			previous = ""
+		}
+		result.Tools = append(result.Tools, Runtime{lang, versions, global.Tools[lang], previous})
 	}
 	return result, nil
 }
+
+func (s *Service) Updates(offline bool) ([]application.UpdateStatus, error) {
+	ctx := s.ctx
+	if offline {
+		ctx = installer.WithOffline(ctx)
+	}
+	return application.New().Updates(ctx, "", false)
+}
+
+func (s *Service) Which(command string) (application.CommandResolution, error) {
+	dir, err := os.UserHomeDir()
+	if err != nil {
+		return application.CommandResolution{}, err
+	}
+	result, err := application.New().Which(dir, command, os.Environ())
+	if err != nil && result.Command != "" {
+		result.Detail = err.Error()
+		return result, nil
+	}
+	return result, err
+}
+
 func (s *Service) Catalog(language string, history, refresh, offline bool) (Catalog, error) {
 	ctx := s.ctx
 	if offline {
@@ -148,24 +147,19 @@ func (s *Service) Catalog(language string, history, refresh, offline bool) (Cata
 	return catalog, nil
 }
 func validateRequest(r Request) error {
+	if r.Action == "import" {
+		if r.Plan == nil || r.Plan.Expected == nil {
+			return fault.Usage("abra a prévia do arquivo antes de importar")
+		}
+		return nil
+	}
 	if err := tool.Validate(r.Language, r.Version); err != nil {
 		return err
 	}
 	switch r.Action {
-	case "install", "repair", "verify", "recover":
-	case "select":
-		if r.Scope != application.Project && r.Scope != application.Global {
-			return fault.Usage("escopo inválido")
-		}
-		if r.Scope == application.Project {
-			if _, err := projectDirectory(r.Directory); err != nil {
-				return err
-			}
-		}
-	case "uninstall":
-		if _, err := projectDirectory(r.Directory); err != nil {
-			return err
-		}
+	case "update":
+		return tool.Validate(r.Language, r.Expected)
+	case "install", "repair", "verify", "recover", "select", "uninstall", "rollback":
 	default:
 		return fault.Usage("operação desconhecida: %s", r.Action)
 	}
@@ -272,9 +266,24 @@ func (s *Service) Close() {
 }
 func (s *Service) Busy() bool { s.mu.Lock(); defer s.mu.Unlock(); return len(s.cancels) > 0 }
 func execute(ctx context.Context, r Request, sink installer.EventSink) error {
-	ctx = installer.WithWorkingDirectory(ctx, r.Directory)
+	if r.Offline {
+		ctx = installer.WithOffline(ctx)
+	}
 	switch r.Action {
+	case "update":
+		_, err := application.New().Update(ctx, r.Language, r.Expected, r.Version, sink)
+		return err
+	case "rollback":
+		_, err := application.New().Rollback(ctx, r.Language, r.Version)
+		return err
+	case "import":
+		_, err := application.New().Import(ctx, r.Plan.Manifest, r.Plan.Expected, sink)
+		return err
 	case "install":
+		if r.Global {
+			_, err := application.New().Select(ctx, application.SelectionRequest{Language: r.Language, Version: r.Version}, sink)
+			return err
+		}
 		return installer.InstallWithEvents(ctx, r.Language, r.Version, sink)
 	case "repair":
 		return installer.RepairWithEvents(ctx, r.Language, r.Version, sink)
@@ -283,10 +292,10 @@ func execute(ctx context.Context, r Request, sink installer.EventSink) error {
 	case "recover":
 		return installer.Recover(ctx, r.Language, r.Version)
 	case "select":
-		_, err := application.New().Select(ctx, application.SelectionRequest{Directory: r.Directory, Language: r.Language, Version: r.Version, Scope: r.Scope}, sink)
+		_, err := application.New().Select(ctx, application.SelectionRequest{Language: r.Language, Version: r.Version}, sink)
 		return err
 	case "uninstall":
-		return installer.Uninstall(ctx, r.Directory, r.Language, r.Version, r.AllowSelected)
+		return installer.Uninstall(ctx, r.Language, r.Version, r.AllowSelected)
 	}
 	return fault.Usage("operação desconhecida")
 }

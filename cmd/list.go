@@ -19,7 +19,7 @@ func newListCmd() *cobra.Command {
 	command := &cobra.Command{
 		Use:     "list [linguagem]",
 		Short:   "Lista versões instaladas ou disponíveis para instalar",
-		Long:    "Consulta instalações locais sem rede. Use --available para consultar o catálogo remoto da linguagem. A seleção do projeto não indica ativação no terminal.",
+		Long:    "Consulta instalações locais sem rede. Use --available para consultar o catálogo remoto da linguagem. A seleção global não indica ativação no terminal.",
 		Example: "  verman list\n  verman list php\n  verman list python --available\n  verman list node --available --refresh",
 		Args:    cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -70,11 +70,7 @@ func newListCmd() *cobra.Command {
 	return command
 }
 
-func writeAvailableList(out io.Writer, cwd, language string, catalog installer.Catalog) error {
-	cfg, err := config.LoadProjectConfig(cwd)
-	if err != nil {
-		return err
-	}
+func writeAvailableList(out io.Writer, _ string, language string, catalog installer.Catalog) error {
 	global, err := config.LoadGlobalConfig()
 	if err != nil {
 		return err
@@ -106,32 +102,22 @@ func writeAvailableList(out io.Writer, cwd, language string, catalog installer.C
 		if installer.IsInstalled(language, artifact.Version) {
 			label += " [instalada]"
 		}
-		if cfg.Tools[language] == artifact.Version {
-			label += " [selecionada no projeto]"
-		}
 		if global.Tools[language] == artifact.Version {
 			label += " [selecionada globalmente]"
 		}
 		fmt.Fprintf(&output, "  %s%s\n", artifact.Version, label)
 	}
-	if selected := cfg.Tools[language]; selected != "" {
-		fmt.Fprintf(&output, "Seleção do projeto: %s (não indica ativação no terminal).\n", selected)
-	}
 	_, err = io.WriteString(out, output.String())
 	return err
 }
 
-func writeLocalList(out io.Writer, cwd string, args []string) error {
+func writeLocalList(out io.Writer, _ string, args []string) error {
 	languages := tool.Languages()
 	if len(args) == 1 {
 		if err := tool.ValidateLanguage(args[0]); err != nil {
 			return err
 		}
 		languages = args
-	}
-	cfg, err := config.LoadProjectConfig(cwd)
-	if err != nil {
-		return err
 	}
 	global, err := config.LoadGlobalConfig()
 	if err != nil {
@@ -154,27 +140,10 @@ func writeLocalList(out io.Writer, cwd string, args []string) error {
 				fmt.Fprintf(&output, "  %s\n", version)
 			}
 		}
-		selected := cfg.Tools[language]
-		if selected == "" {
-			output.WriteString("  Seleção do projeto: nenhuma.\n")
-		} else {
-			installed := false
-			for _, version := range versions {
-				installed = installed || version == selected
-			}
-			state := "não instalada"
-			if installed {
-				state = "instalada"
-			}
-			fmt.Fprintf(&output, "  Seleção do projeto: %s (%s; não indica ativação no terminal).\n", selected, state)
-		}
 		if version := global.Tools[language]; version != "" {
-			status := "fallback da configuração"
-			if selected != "" {
-				status = "substituída pelo projeto"
-			}
+			status := "instalada"
 			if !installer.IsInstalled(language, version) {
-				status += "; não instalada"
+				status = "não instalada"
 			}
 			fmt.Fprintf(&output, "  Seleção global: %s (%s).\n", version, status)
 		}

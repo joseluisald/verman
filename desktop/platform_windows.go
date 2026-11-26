@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -37,16 +36,10 @@ func (a *App) SetupInfo() SetupInfo {
 	return info
 }
 func (a *App) Documentation(topic string) (string, error) { return docs.Read(topic) }
-func (a *App) OpenTerminal(dir string) error {
-	if !filepath.IsAbs(dir) {
-		return fmt.Errorf("selecione uma pasta absoluta")
-	}
-	info, err := os.Stat(dir)
+func (a *App) OpenTerminal() error {
+	dir, err := os.UserHomeDir()
 	if err != nil {
 		return err
-	}
-	if !info.IsDir() {
-		return fmt.Errorf("o projeto não é uma pasta")
 	}
 	childEnv, err := application.TerminalEnvironment(dir, os.Environ())
 	if err != nil {

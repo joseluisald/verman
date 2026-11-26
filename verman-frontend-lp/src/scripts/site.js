@@ -25,11 +25,11 @@ Alpine.data("toolTerminal", () => ({
     const commands = [
       ...(dependency
         ? [
-            `verman use ${dependency} ${dependency === "node" ? "lts" : "latest"}`,
+            `verman install ${dependency} ${dependency === "node" ? "lts" : "latest"} --global`,
           ]
         : []),
       `verman list ${id} --available`,
-      `verman use ${id} ${id === "node" ? "lts" : "latest"}`,
+      `verman install ${id} ${id === "node" ? "lts" : "latest"} --global`,
       item.dataset.command,
     ];
     this.$root.querySelector("[data-terminal-code]").textContent =
@@ -83,7 +83,7 @@ Alpine.data("desktopGallery", () => ({
     {
       src: "/screenshots/ferramentas.png",
       alt: "Tela real de ferramentas do Verman com catálogo de versões do Node.js.",
-      caption: "Encontre a versão que seu projeto precisa.",
+      caption: "Escolha a versão e defina se ela será global.",
       label: "Ferramentas",
     },
     {
@@ -91,6 +91,24 @@ Alpine.data("desktopGallery", () => ({
       alt: "Documentação de primeiros passos aberta no aplicativo Windows do Verman.",
       caption: "Um guia ao seu lado, mesmo offline.",
       label: "Documentação",
+    },
+    {
+      src: "/screenshots/instalacao.png",
+      alt: "Diálogo real de instalação do Node.js com a opção de definir a versão global.",
+      caption: "Defina a versão global ao instalar.",
+      label: "Instalação",
+    },
+    {
+      src: "/screenshots/atualizacoes.png",
+      alt: "Tela nativa com as versões instaladas, global e disponíveis do Node.js.",
+      caption: "Compare as versões e escolha a atualização.",
+      label: "Atualizações",
+    },
+    {
+      src: "/screenshots/restaurar.png",
+      alt: "Diálogo nativo para restaurar a versão global anterior do Node.js.",
+      caption: "Volte ao padrão anterior quando precisar.",
+      label: "Restaurar versão",
     },
   ],
   get screen() {

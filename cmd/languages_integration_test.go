@@ -107,10 +107,10 @@ function Activate-Verman {
 }
 foreach ($case in $cases) {
     Set-Location $case.project
-    & $exe use php $case.php
-    if ($LASTEXITCODE -ne 0) { throw 'use php falhou' }
-    & $exe use python $case.python
-    if ($LASTEXITCODE -ne 0) { throw 'use python falhou' }
+    & $exe global php $case.php
+    if ($LASTEXITCODE -ne 0) { throw 'seleção global do PHP falhou' }
+    & $exe global python $case.python
+    if ($LASTEXITCODE -ne 0) { throw 'seleção global do Python falhou' }
     if ($firstCase) {
         if ((php -r 'echo PHP_VERSION;') -ne $cases[1].php) { throw 'o cenário sem ativação não foi reproduzido' }
         $ErrorActionPreference = 'Continue'
@@ -175,8 +175,10 @@ if ($LASTEXITCODE -ne 0) { throw 'setup de shims falhou' }
 $env:PATH = $shimDir + ';' + $env:PATH
 foreach ($case in $cases) {
     Set-Location $case.project
-    & $exe use php $case.php
-    if ($LASTEXITCODE -ne 0) { throw 'use por shim falhou' }
+    & $exe global php $case.php
+    if ($LASTEXITCODE -ne 0) { throw 'seleção global do PHP falhou' }
+    & $exe global python $case.python
+    if ($LASTEXITCODE -ne 0) { throw 'seleção global do Python falhou' }
     if ((php -r 'echo PHP_VERSION;') -ne $case.php) { throw 'shim PHP usou versao errada' }
     if ((python -c 'import platform; print(platform.python_version())') -ne $case.python) { throw 'shim Python usou versao errada' }
     pip --version
@@ -202,7 +204,7 @@ foreach ($case in $cases) {
 for ($i = 0; $i -lt $cases.Count; $i++) {
     $version = $processes[$i].StandardOutput.ReadToEnd()
     $processes[$i].WaitForExit()
-    if ($processes[$i].ExitCode -ne 0 -or $version -ne $cases[$i].php) { throw 'processos concorrentes misturaram selecoes' }
+    if ($processes[$i].ExitCode -ne 0 -or $version -ne $cases[-1].php) { throw 'processos concorrentes misturaram selecoes' }
     $processes[$i].Dispose()
 }
 $customIni = Join-Path $env:USERPROFILE ('.verman/installs/php/' + $cases[0].php + '/php.ini')
@@ -213,6 +215,8 @@ if ((Get-Content -LiteralPath $customIni -Raw) -notlike '*CUSTOM_PRESERVED*') { 
 & $exe verify php $cases[0].php
 if ($LASTEXITCODE -ne 0) { throw 'integridade apos repair falhou' }
 Set-Location ` + quote(workspace) + `
+& $exe global --unset php
+& $exe global --unset python
 Activate-Verman
 if ($env:PHPRC -ne 'original-php-config' -or $env:PYTHONHOME -ne 'invalid-python-home' -or $env:PYTHONPATH -ne 'original-python-path') { throw 'variáveis anteriores não restauradas' }
 & $exe global php $cases[1].php

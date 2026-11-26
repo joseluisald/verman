@@ -49,10 +49,6 @@ func (s *Service) Diagnose(dir string, languages, environ []string) (DiagnosticR
 	if err != nil {
 		return DiagnosticReport{}, err
 	}
-	project, projectFile, err := config.LoadProjectConfigWithPath(dir)
-	if err != nil {
-		return DiagnosticReport{}, err
-	}
 	global, err := config.LoadGlobalConfig()
 	if err != nil {
 		return DiagnosticReport{}, err
@@ -66,7 +62,7 @@ func (s *Service) Diagnose(dir string, languages, environ []string) (DiagnosticR
 		pair := strings.SplitN(entry, "=", 2)
 		if len(pair) == 2 && (strings.EqualFold(pair[0], "VIRTUAL_ENV") || strings.EqualFold(pair[0], "CONDA_PREFIX")) && pair[1] != "" {
 			report.VirtualEnvironment = pair[1]
-			report.Warnings = append(report.Warnings, "Ambiente virtual ativo: desative-o antes de trocar a versão base; um venv existente não é migrado por use.")
+			report.Warnings = append(report.Warnings, "Ambiente virtual ativo: desative-o antes de trocar a versão base; um venv existente não é migrado ao trocar a versão global.")
 		}
 	}
 	for _, language := range languages {
@@ -76,11 +72,6 @@ func (s *Service) Diagnose(dir string, languages, environ []string) (DiagnosticR
 			item.Version = version
 			item.Source = "global"
 			item.ConfigPath = filepath.Join(base, config.GlobalFileName)
-		}
-		if version := project.Tools[language]; version != "" {
-			item.Version = version
-			item.Source = "project"
-			item.ConfigPath = projectFile
 		}
 		if item.Version != "" {
 			meta, err := installer.ReadMetadata(language, item.Version)
@@ -108,12 +99,9 @@ func (s *Service) Diagnose(dir string, languages, environ []string) (DiagnosticR
 				}
 				if definition, ok := tool.Lookup(language); ok && definition.Dependency != "" {
 					dependencyVersion := global.Tools[definition.Dependency]
-					if project.Tools[definition.Dependency] != "" {
-						dependencyVersion = project.Tools[definition.Dependency]
-					}
 					if dependencyVersion == "" || !installer.IsInstalled(definition.Dependency, dependencyVersion) {
 						item.Status = "dependency_missing"
-						item.Detail = fmt.Sprintf("%s exige %s selecionado e instalado; execute verman use %s latest (ou global)", language, definition.Dependency, definition.Dependency)
+						item.Detail = fmt.Sprintf("%s exige %s selecionado e instalado; execute verman install %s latest --global", language, definition.Dependency, definition.Dependency)
 						report.Issues = true
 					}
 				}

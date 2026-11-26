@@ -59,12 +59,12 @@ func TestPowerShellSession(t *testing.T) {
 	}
 }
 
-func TestProjectActivationValidation(t *testing.T) {
+func TestGlobalActivationValidation(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 	project := t.TempDir()
-	if err := config.SaveProjectTool(project, "node", "22.11.0"); err != nil {
+	if err := config.SaveGlobalTool("node", "22.11.0"); err != nil {
 		t.Fatal(err)
 	}
 	if code, err := PowerShell(project); err == nil || code != "" {

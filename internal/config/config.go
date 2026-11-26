@@ -18,7 +18,8 @@ import (
 const ProjectFileName = ".verman.toml"
 
 type ProjectConfig struct {
-	Tools map[string]string `toml:"tools" json:"tools"`
+	Tools    map[string]string `toml:"tools" json:"tools"`
+	Previous map[string]string `toml:"previous" json:"-"`
 }
 
 func BaseDir() (string, error) {
@@ -80,19 +81,25 @@ func SaveProjectTool(dir, lang, version string) error {
 	return SaveProjectToolContext(context.Background(), dir, lang, version)
 }
 func SaveProjectToolContext(ctx context.Context, dir, lang, version string) error {
-	return saveToolContext(ctx, dir, ProjectFileName, lang, version, false)
-}
-
-func saveTool(dir, name, lang, version string, remove bool) error {
-	return saveToolContext(context.Background(), dir, name, lang, version, remove)
-}
-func saveToolContext(parent context.Context, dir, name, lang, version string, remove bool) error {
-	if remove {
-		version = "0.0.0"
-	}
 	if err := tool.Validate(lang, version); err != nil {
 		return err
 	}
+	return editConfig(ctx, dir, ProjectFileName, func(document map[string]any) error {
+		configTable(document, "tools")[lang] = version
+		return nil
+	})
+}
+
+func configTable(document map[string]any, key string) map[string]any {
+	table, ok := document[key].(map[string]any)
+	if !ok {
+		table = make(map[string]any)
+		document[key] = table
+	}
+	return table
+}
+
+func editConfig(parent context.Context, dir, name string, edit func(map[string]any) error) error {
 	path := filepath.Join(dir, name)
 	ctx, cancel := context.WithTimeout(parent, 10*time.Second)
 	defer cancel()
@@ -128,16 +135,9 @@ func saveToolContext(parent context.Context, dir, name, lang, version string, re
 	} else if !os.IsNotExist(err) {
 		return fmt.Errorf("ler %s: %w", path, err)
 	}
-	tools, ok := document["tools"].(map[string]any)
-	if !ok {
-		tools = make(map[string]any)
+	if err := edit(document); err != nil {
+		return err
 	}
-	if remove {
-		delete(tools, lang)
-	} else {
-		tools[lang] = version
-	}
-	document["tools"] = tools
 	var encoded bytes.Buffer
 	if err := toml.NewEncoder(&encoded).Encode(document); err != nil {
 		return fmt.Errorf("codificar configuração: %w", err)

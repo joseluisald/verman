@@ -4,7 +4,7 @@ Gerencie Node.js, PHP, Python, Bun, Go, .NET, Deno, Git, Rust, Composer, Yarn, p
 
 ## Instalar
 
-1. Abra `dist/Verman-Setup-0.5.4-windows-amd64.exe`.
+1. Abra `dist/Verman-Setup-0.6.0-windows-amd64.exe`.
 2. Deixe marcada a opção de adicionar a pasta `bin` ao PATH do usuário.
 3. Feche e abra novamente o terminal e o editor.
 
@@ -26,22 +26,26 @@ verman --version
 
 ## Usar
 
-Dentro da pasta do projeto:
+No terminal:
 
 ```powershell
-verman use php latest
+verman install php latest --global
 php -v
-verman use node lts
+verman install node lts --global
 node --version
-verman use python latest
+verman install python latest --global
 python --version
 ```
 
-Ou abra **Verman** no menu Iniciar: **Selecionar projeto → Ferramentas → Instalar → Usar no projeto**.
+Ou abra **Verman** no menu Iniciar: **Ferramentas → Instalar** e marque a opção global.
 
 Para consultar versões: `verman list bun --available`. Troque `bun` pelo nome da ferramenta. Composer exige PHP selecionado; Yarn exige Node. Se aparecer erro de certificado no PHP, veja [como configurar o cacert.pem](docs/FERRAMENTAS.md#php-com-erro-de-certificado-ssltls). [Ferramentas e dependências](docs/FERRAMENTAS.md).
 
-`install` baixa uma versão. `use` salva a escolha do projeto. `global` define o padrão para projetos sem seleção própria. Os shims consultam a seleção a cada execução.
+`install` baixa uma versão. Adicione `--global` para usá-la em qualquer pasta da sua conta Windows. Os shims consultam a seleção global a cada execução. Arquivos `.verman.toml` antigos ficam no disco e deixam de definir versões.
+
+## Atualizar e levar o ambiente para outro PC
+
+No desktop, abra **Atualizações**. Na CLI, use `verman outdated`, `verman update node --lts` e `verman rollback node`. Para entender a resolução de um comando, use `verman which npm`. O arquivo de `verman export --output verman-environment.json` pode ser conferido no outro PC com `verman import verman-environment.json --dry-run`. [Guia e migração da 0.5.5](docs/ATUALIZACOES.md).
 
 ## Se aparecer outra versão
 

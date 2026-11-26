@@ -39,6 +39,19 @@ func writeContext(ctx context.Context, path string, data []byte, mode os.FileMod
 			}
 		}
 	}
+	return writeTempAndReplace(ctx, path, prefix, data, mode, write)
+}
+
+// WriteExport substitui um arquivo explicitamente escolhido pelo usuário,
+// usando um temporário próprio e sem limpar temporários de outras operações.
+func WriteExport(ctx context.Context, path string, data []byte, mode os.FileMode) error {
+	return writeTempAndReplace(ctx, path, ".verman-export-", data, mode, (*os.File).Write)
+}
+
+func writeTempAndReplace(ctx context.Context, path, prefix string, data []byte, mode os.FileMode, write func(*os.File, []byte) (int, error)) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	f, err := os.CreateTemp(filepath.Dir(path), prefix+"*.tmp")
 	if err != nil {
 		return err

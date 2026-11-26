@@ -52,6 +52,9 @@ func step9Setup(t *testing.T) (string, string, string) {
 			t.Fatal(err)
 		}
 	}
+	if err := config.SaveGlobalTool("node", "22.12.0"); err != nil {
+		t.Fatal(err)
+	}
 	if err := config.SaveProjectTool(project, "node", "22.12.0"); err != nil {
 		t.Fatal(err)
 	}
@@ -84,15 +87,15 @@ Set-Location ` + quote(project) + `
 $global:LASTEXITCODE = 7
 if ((prompt) -ne 'ORIGINAL_PROMPT') { throw 'prompt original perdido' }
 if ($global:LASTEXITCODE -ne 7) { throw 'codigo de saida perdido' }
-if (($env:PATH -split ';')[0] -ne ` + quote(filepath.Join(home, ".verman", "installs", "node", "22.12.0")) + `) { throw 'projeto nao aplicado' }
+if (($env:PATH -split ';')[0] -ne ` + quote(filepath.Join(home, ".verman", "installs", "node", "22.11.0")) + `) { throw 'TOML do projeto teve precedencia' }
 Set-Location ` + quote(home) + `
 $null = prompt
 if (($env:PATH -split ';')[0] -ne ` + quote(filepath.Join(home, ".verman", "installs", "node", "22.11.0")) + `) { throw 'global nao aplicado' }
-# Configuracao quebrada deve limpar a selecao anterior, sem instalar nada.
+# O TOML legado pode estar invalido sem interferir na selecao global.
 Set-Location ` + quote(project) + `
 Set-Content -LiteralPath .verman.toml -Value '[broken' -Encoding ASCII
 $null = prompt
-if ($env:VERMAN_PATH_ENTRIES) { throw 'ambiente anterior permaneceu em erro' }
+if (-not $env:VERMAN_PATH_ENTRIES) { throw 'TOML legado alterou a ativacao' }
 if ($ErrorActionPreference -ne 'Stop') { throw 'preferencia de erro alterada' }
 $code = & $exe init --shell powershell --disable
 if ($LASTEXITCODE -ne 0) { throw 'disable falhou' }
@@ -135,7 +138,7 @@ eval "$("$exe" init --shell bash)"
 [[ ${#PROMPT_COMMAND[@]} -eq 2 ]]
 cd "$project"
 __verman_autoenv
-expected=$(cygpath -u -- ` + quote(filepath.Join(home, ".verman", "installs", "node", "22.12.0")) + `)
+expected=$(cygpath -u -- ` + quote(filepath.Join(home, ".verman", "installs", "node", "22.11.0")) + `)
 [[ ${PATH%%:*} == "$expected" ]]
 __verman_autoenv
 [[ ${PATH%%:*} == "$expected" ]]

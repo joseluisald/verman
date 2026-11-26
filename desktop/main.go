@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"log"
 
+	"github.com/joseluisald/verman/internal/application"
 	"github.com/joseluisald/verman/internal/desktop"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -25,16 +26,48 @@ type App struct {
 	service *desktop.Service
 }
 
-func (a *App) startup(ctx context.Context)                   { a.ctx = ctx; a.service = desktop.New(ctx) }
-func (a *App) Snapshot(dir string) (desktop.Snapshot, error) { return a.service.Snapshot(dir) }
+func (a *App) startup(ctx context.Context)         { a.ctx = ctx; a.service = desktop.New(ctx) }
+func (a *App) Snapshot() (desktop.Snapshot, error) { return a.service.Snapshot() }
 func (a *App) Catalog(lang string, history, refresh, offline bool) (desktop.Catalog, error) {
 	return a.service.Catalog(lang, history, refresh, offline)
 }
 func (a *App) Start(request desktop.Request) (string, error) { return a.service.Start(request) }
 func (a *App) Operations() []desktop.Operation               { return a.service.Operations() }
 func (a *App) Cancel(id string) error                        { return a.service.Cancel(id) }
-func (a *App) PickProject() (string, error) {
-	return wruntime.OpenDirectoryDialog(a.ctx, wruntime.OpenDialogOptions{Title: "Selecionar pasta do projeto"})
+func (a *App) Updates(offline bool) ([]application.UpdateStatus, error) {
+	return a.service.Updates(offline)
+}
+func (a *App) Which(command string) (application.CommandResolution, error) {
+	return a.service.Which(command)
+}
+func (a *App) ExportEnvironment() (bool, error) {
+	manifest, err := application.Export()
+	if err != nil {
+		return false, err
+	}
+	path, err := wruntime.SaveFileDialog(a.ctx, wruntime.SaveDialogOptions{
+		Title: "Exportar ambiente do Verman", DefaultFilename: "verman-environment.json",
+		Filters: []wruntime.FileFilter{{DisplayName: "Ambiente Verman (*.json)", Pattern: "*.json"}},
+	})
+	if err != nil || path == "" {
+		return false, err
+	}
+	return true, application.WriteManifest(a.ctx, path, manifest)
+}
+func (a *App) PreviewImport() (*application.ImportPlan, error) {
+	path, err := wruntime.OpenFileDialog(a.ctx, wruntime.OpenDialogOptions{
+		Title:   "Abrir ambiente do Verman",
+		Filters: []wruntime.FileFilter{{DisplayName: "Ambiente Verman (*.json)", Pattern: "*.json"}},
+	})
+	if err != nil || path == "" {
+		return nil, err
+	}
+	manifest, err := application.ReadManifest(path)
+	if err != nil {
+		return nil, err
+	}
+	plan, err := application.PreviewImport(manifest)
+	return &plan, err
 }
 func main() {
 	files, err := fs.Sub(assets, "frontend/dist")

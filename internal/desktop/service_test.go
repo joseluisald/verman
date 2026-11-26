@@ -56,7 +56,7 @@ func awaitOperation(t *testing.T, s *Service) Operation {
 	t.Fatal("operação não terminou")
 	return Operation{}
 }
-func TestSelectionUsesSameConfigAndPreservesOtherProject(t *testing.T) {
+func TestInstallGlobalSharesSelectionWithCLI(t *testing.T) {
 	s := isolated(t)
 	fixture(t, "22.11.0")
 	fixture(t, "22.12.0")
@@ -67,7 +67,7 @@ func TestSelectionUsesSameConfigAndPreservesOtherProject(t *testing.T) {
 	if err := config.SaveGlobalTool("node", "22.11.0"); err != nil {
 		t.Fatal(err)
 	}
-	_, err := s.Start(Request{Action: "select", Language: "node", Version: "22.12.0", Directory: a, Scope: "project"})
+	_, err := s.Start(Request{Action: "install", Language: "node", Version: "22.12.0", Global: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,9 +78,9 @@ func TestSelectionUsesSameConfigAndPreservesOtherProject(t *testing.T) {
 	if err != nil || cli.Tools["node"] != "22.12.0" {
 		t.Fatalf("CLI não leu seleção do desktop: %#v %v", cli, err)
 	}
-	other, err := s.Snapshot(b)
-	if err != nil || other.Tools[0].ProjectVersion != "22.11.0" || other.Tools[0].GlobalVersion != "22.11.0" {
-		t.Fatalf("outro projeto alterado: %#v %v", other, err)
+	other, err := s.Snapshot()
+	if err != nil || other.Tools[0].GlobalVersion != "22.12.0" {
+		t.Fatalf("padrão global ausente no desktop: %#v %v", other, err)
 	}
 }
 func TestCancellationAndWindowConcurrency(t *testing.T) {
@@ -119,7 +119,7 @@ func TestCLILeaseBlocksDesktopRemoval(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer lease()
-	_, err = s.Start(Request{Action: "uninstall", Language: "node", Version: "22.11.0", Directory: t.TempDir()})
+	_, err = s.Start(Request{Action: "uninstall", Language: "node", Version: "22.11.0"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +133,7 @@ func TestCLILeaseBlocksDesktopRemoval(t *testing.T) {
 }
 func TestRejectsInvalidRequestsBeforeStarting(t *testing.T) {
 	s := isolated(t)
-	for _, r := range []Request{{Action: "install", Language: "../node", Version: "22.11.0"}, {Action: "select", Language: "node", Version: "22.11.0", Scope: "project", Directory: "relative"}, {Action: "execute", Language: "node", Version: "22.11.0"}, {Action: "install", Language: "node", Version: "latest"}} {
+	for _, r := range []Request{{Action: "install", Language: "../node", Version: "22.11.0"}, {Action: "execute", Language: "node", Version: "22.11.0"}, {Action: "install", Language: "node", Version: "latest"}} {
 		if _, err := s.Start(r); err == nil {
 			t.Fatalf("solicitação inválida aceita: %#v", r)
 		}

@@ -101,7 +101,7 @@ func (s *Service) ResolveCommand(dir string, args, environ []string) (string, []
 		}
 		cli := filepath.Join(filepath.Dir(binary), "node_modules", "npm", "bin", name+"-cli.js")
 		if info, err := os.Stat(cli); err != nil || !info.Mode().IsRegular() {
-			return "", nil, fmt.Errorf("%s não encontrado ao lado do Node do sistema; selecione uma versão com global/use", name)
+			return "", nil, fmt.Errorf("%s não encontrado ao lado do Node do sistema; selecione uma versão com global", name)
 		}
 		return binary, append([]string{cli}, args[1:]...), nil
 	}
@@ -127,7 +127,7 @@ func (s *Service) ResolveCommand(dir string, args, environ []string) (string, []
 			if definition.Dependency != "" {
 				dependencyVersion := cfg.Tools[definition.Dependency]
 				if dependencyVersion == "" {
-					return "", nil, fmt.Errorf("%s exige %s selecionado; execute verman use %s latest", name, definition.Dependency, definition.Dependency)
+					return "", nil, fmt.Errorf("%s exige %s selecionado; execute verman global %s latest", name, definition.Dependency, definition.Dependency)
 				}
 				dependency, err := installer.ReadMetadata(definition.Dependency, dependencyVersion)
 				if err != nil {
@@ -179,7 +179,7 @@ func checkYarnPin(dir, version string) error {
 			if strings.HasPrefix(pkg.PackageManager, "yarn@") {
 				pinned := strings.SplitN(strings.TrimPrefix(pkg.PackageManager, "yarn@"), "+", 2)[0]
 				if pinned != version {
-					return fmt.Errorf("packageManager exige Yarn %s; selecione essa versão com verman use yarn %s", pinned, pinned)
+					return fmt.Errorf("packageManager exige Yarn %s; selecione essa versão com verman global yarn %s", pinned, pinned)
 				}
 			}
 			if pkg.PackageManager != "" {
@@ -200,13 +200,6 @@ func checkYarnPin(dir, version string) error {
 // FindExecutable consulta só o PATH fornecido. Não executa binários nem tenta
 // inspecionar aliases/funções do terminal pai. Entradas relativas são ignoradas.
 func FindExecutable(name string, environ []string) (string, error) {
-	path := ""
-	for _, value := range environ {
-		pair := strings.SplitN(value, "=", 2)
-		if len(pair) == 2 && strings.EqualFold(pair[0], "PATH") {
-			path = pair[1]
-		}
-	}
 	extensions := []string{""}
 	if runtime.GOOS == "windows" {
 		if strings.EqualFold(filepath.Ext(name), ".cmd") || strings.EqualFold(filepath.Ext(name), ".bat") {
@@ -217,7 +210,22 @@ func FindExecutable(name string, environ []string) (string, error) {
 			extensions = []string{""}
 		}
 	}
-	for _, entry := range filepath.SplitList(path) {
+	return findOnPATH(name, environ, extensions)
+}
+
+func environmentValue(environ []string, name string) string {
+	value := ""
+	for _, entry := range environ {
+		key, found, ok := strings.Cut(entry, "=")
+		if ok && strings.EqualFold(key, name) {
+			value = found
+		}
+	}
+	return value
+}
+
+func findOnPATH(name string, environ []string, extensions []string) (string, error) {
+	for _, entry := range filepath.SplitList(environmentValue(environ, "PATH")) {
 		if runtime.GOOS == "windows" {
 			entry = strings.Trim(entry, `"`)
 		}

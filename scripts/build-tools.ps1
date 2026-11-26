@@ -6,7 +6,7 @@ function Resolve-BuildNpm {
         $command = Get-Command -Name $candidate -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($command) { return $command.Path }
     }
-    throw "Node/npm nao encontrado no PATH. O build aceita npm.exe (Verman) ou npm.cmd (Node.js). Se usar Verman, execute 'verman use node lts' na raiz do projeto e confira 'npm --version'. Reabra o terminal depois de configurar o PATH."
+    throw "Node/npm nao encontrado no PATH. O build aceita npm.exe (Verman) ou npm.cmd (Node.js). Se usar Verman, execute 'verman global node lts' na raiz do projeto e confira 'npm --version'. Reabra o terminal depois de configurar o PATH."
 }
 
 function Invoke-BuildTool {

@@ -18,12 +18,12 @@ func TestCLIJSONContractsAndExitCodes(t *testing.T) {
 		code string
 	}{
 		{[]string{"list", "node", "--json"}, 0, ""},
-		{[]string{"use", "node", "22.11.0", "--json", "--offline"}, 0, ""},
+		{[]string{"install", "node", "22.11.0", "--global", "--json", "--offline"}, 0, ""},
 		{[]string{"global", "node", "22.12.0", "--json", "--offline"}, 0, ""},
 		{[]string{"global", "--json"}, 0, ""},
 		{[]string{"install", "node", "22.11.0", "--json", "--offline"}, 0, ""},
 		{[]string{"doctor", "node", "--json"}, 1, "diagnostic_issue"},
-		{[]string{"use", "bad", "1.0.0", "--json"}, 2, "invalid_argument"},
+		{[]string{"install", "bad", "1.0.0", "--global", "--json"}, 2, "invalid_argument"},
 		{[]string{"install", "node", "--json"}, 2, "invalid_argument"},
 		{[]string{"list", "node", "--refresh", "--json"}, 2, "invalid_argument"},
 		{[]string{"env", "--json"}, 2, "invalid_argument"},
@@ -76,12 +76,18 @@ func TestCLIJSONContractsAndExitCodes(t *testing.T) {
 			t.Fatal("support expôs diretórios")
 		}
 	}
-	if err := os.WriteFile(filepath.Join(project, ".verman.toml"), []byte("[broken"), 0600); err != nil {
+	// Instalar sem --global deixa 22.12.0 ativa mesmo após instalar 22.11.0.
+	cmd := exec.Command(binary, "global", "--json")
+	out, err := cmd.Output()
+	if err != nil || !bytes.Contains(out, []byte(`"node":"22.12.0"`)) {
+		t.Fatalf("instalação sem --global alterou o padrão: %s %v", out, err)
+	}
+	if err := os.WriteFile(filepath.Join(home, ".verman", "config.toml"), []byte("[broken"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command(binary, "list", "--json")
+	cmd = exec.Command(binary, "list", "--json")
 	cmd.Dir = project
-	out, err := cmd.Output()
+	out, err = cmd.Output()
 	if e, ok := err.(*exec.ExitError); !ok || e.ExitCode() != 6 {
 		t.Fatalf("TOML inválido: %s %v", out, err)
 	}

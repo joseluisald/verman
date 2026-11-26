@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/joseluisald/verman/internal/application"
 	"github.com/joseluisald/verman/internal/config"
@@ -12,7 +11,7 @@ import (
 
 func newGlobalCmd() *cobra.Command {
 	var unset bool
-	command := &cobra.Command{Use: "global [linguagem versao]", Short: "Consulta ou define versões globais, usadas como fallback do projeto",
+	command := &cobra.Command{Use: "global [linguagem versao]", Short: "Consulta ou define versões globais para a sua conta Windows",
 		Example: "  verman global\n  verman global node lts\n  verman global --unset node",
 		Args: func(cmd *cobra.Command, args []string) error {
 			if (unset && len(args) == 1) || (!unset && (len(args) == 0 || len(args) == 2)) {
@@ -51,11 +50,7 @@ func newGlobalCmd() *cobra.Command {
 				}
 				return nil
 			}
-			dir, err := os.Getwd()
-			if err != nil {
-				return err
-			}
-			result, err := application.New().Select(cmd.Context(), application.SelectionRequest{Directory: dir, Language: args[0], Version: args[1], Scope: application.Global}, commandEvents(cmd))
+			result, err := application.New().Select(cmd.Context(), application.SelectionRequest{Language: args[0], Version: args[1]}, commandEvents(cmd))
 			if err != nil {
 				return err
 			}

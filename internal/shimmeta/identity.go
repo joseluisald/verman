@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 const FileName = ".verman-shims.json"
@@ -49,4 +50,22 @@ func Matches(executable string) bool {
 		return false
 	}
 	return hex.EncodeToString(hash.Sum(nil)) == manifest.SHA256
+}
+
+func WithoutShims(environ []string) []string {
+	result := append([]string{}, environ...)
+	for i, entry := range result {
+		key, value, ok := strings.Cut(entry, "=")
+		if !ok || !strings.EqualFold(key, "PATH") {
+			continue
+		}
+		paths := []string{}
+		for _, dir := range filepath.SplitList(value) {
+			if _, isShimDir := Read(strings.Trim(dir, `"`)); !isShimDir {
+				paths = append(paths, dir)
+			}
+		}
+		result[i] = key + "=" + strings.Join(paths, string(os.PathListSeparator))
+	}
+	return result
 }

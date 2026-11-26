@@ -45,12 +45,12 @@ func TestDoctorJSONAndActivationInstructions(t *testing.T) {
 	}
 	stdout.Reset()
 	stderr.Reset()
-	process = exec.Command(binary, "use", "node", "22.12.0")
+	process = exec.Command(binary, "install", "node", "22.12.0", "--global", "--offline")
 	process.Dir = project
 	process.Stdout = &stdout
 	process.Stderr = &stderr
 	if err := process.Run(); err != nil {
-		t.Fatalf("use: %s %v", &stderr, err)
+		t.Fatalf("install --global: %s %v", &stderr, err)
 	}
 	for _, text := range []string{"Seleção salva", "não altera o terminal atual", "env --shell powershell", "exec -- node --version"} {
 		if !bytes.Contains(stdout.Bytes(), []byte(text)) {

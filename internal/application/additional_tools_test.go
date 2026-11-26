@@ -25,7 +25,7 @@ func TestYarnProjectPackageManagerPin(t *testing.T) {
 	if err := checkYarnPin(nested, "4.18.1"); err != nil {
 		t.Fatal(err)
 	}
-	if err := checkYarnPin(nested, "4.17.0"); err == nil || !strings.Contains(err.Error(), "verman use yarn 4.18.1") {
+	if err := checkYarnPin(nested, "4.17.0"); err == nil || !strings.Contains(err.Error(), "verman global yarn 4.18.1") {
 		t.Fatalf("pin ignorado: %v", err)
 	}
 	actual, err := os.ReadFile(path)
@@ -43,7 +43,7 @@ func TestYarnProjectPackageManagerPin(t *testing.T) {
 func TestScriptToolDiagnosisRequiresSelectedRuntime(t *testing.T) {
 	service, dir := isolatedService(t)
 	fixture(t, "yarn", "4.18.1")
-	if err := config.SaveProjectTool(dir, "yarn", "4.18.1"); err != nil {
+	if err := config.SaveGlobalTool("yarn", "4.18.1"); err != nil {
 		t.Fatal(err)
 	}
 	report, err := service.Diagnose(dir, []string{"yarn"}, nil)

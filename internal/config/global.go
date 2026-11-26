@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/BurntSushi/toml"
+	"github.com/joseluisald/verman/internal/fault"
 	"github.com/joseluisald/verman/internal/tool"
 )
 
@@ -32,46 +33,39 @@ func LoadGlobalConfig() (*ProjectConfig, error) {
 	if err := validate(cfg); err != nil {
 		return nil, configurationError(path, err)
 	}
+	if err := validate(&ProjectConfig{Tools: cfg.Previous}); err != nil {
+		return nil, configurationError(path, err)
+	}
 	return cfg, nil
 }
 
-// LoadEffectiveConfig usa o arquivo de projeto mais próximo e completa somente
-// as linguagens não declaradas nele com a seleção global. Não mescla projetos ancestrais.
-func LoadEffectiveConfig(dir string) (*ProjectConfig, error) {
-	global, err := LoadGlobalConfig()
-	if err != nil {
-		return nil, err
-	}
-	project, err := LoadProjectConfig(dir)
-	if err != nil {
-		return nil, err
-	}
-	for language, version := range project.Tools {
-		global.Tools[language] = version
-	}
-	return global, nil
+// LoadEffectiveConfig aplica a mesma seleção global em qualquer diretório.
+func LoadEffectiveConfig(_ string) (*ProjectConfig, error) {
+	return LoadGlobalConfig()
 }
 
 func SaveGlobalTool(language, version string) error {
 	return SaveGlobalToolContext(context.Background(), language, version)
 }
 func SaveGlobalToolContext(ctx context.Context, language, version string) error {
-	if err := tool.Validate(language, version); err != nil {
-		return err
-	}
-	base, err := BaseDir()
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(base, 0700); err != nil {
-		return err
-	}
-	return saveToolContext(ctx, base, GlobalFileName, language, version, false)
+	return ChangeGlobals(ctx, map[string]string{language: version}, nil, nil)
 }
 
 func RemoveGlobalTool(language string) error {
-	if err := tool.ValidateLanguage(language); err != nil {
-		return err
+	return ChangeGlobals(context.Background(), map[string]string{language: ""}, nil, nil)
+}
+
+// ChangeGlobals publica seleção e histórico no mesmo commit. Os valores
+// esperados protegem operações que prepararam ou exibiram uma seleção antes de gravar.
+func ChangeGlobals(ctx context.Context, changes, expected, previousExpected map[string]string) error {
+	for language, version := range changes {
+		if version == "" {
+			if err := tool.ValidateLanguage(language); err != nil {
+				return err
+			}
+		} else if err := tool.Validate(language, version); err != nil {
+			return err
+		}
 	}
 	base, err := BaseDir()
 	if err != nil {
@@ -80,5 +74,42 @@ func RemoveGlobalTool(language string) error {
 	if err := os.MkdirAll(base, 0700); err != nil {
 		return err
 	}
-	return saveTool(base, GlobalFileName, language, "", true)
+	return editConfig(ctx, base, GlobalFileName, func(document map[string]any) error {
+		current := configTable(document, "tools")
+		previous := configTable(document, "previous")
+		for lang, value := range previous {
+			if version, ok := value.(string); !ok || tool.Validate(lang, version) != nil {
+				return configurationError(filepath.Join(base, GlobalFileName), fmt.Errorf("histórico inválido para %s", lang))
+			}
+		}
+		check := func(table map[string]any, values map[string]string) error {
+			for lang, want := range values {
+				got, _ := table[lang].(string)
+				if got != want {
+					return fault.New("selection_changed", 5, "Consulte as versões novamente e refaça a operação.", fmt.Errorf("a seleção de %s mudou durante a operação", lang))
+				}
+			}
+			return nil
+		}
+		if err := check(current, expected); err != nil {
+			return err
+		}
+		if err := check(previous, previousExpected); err != nil {
+			return err
+		}
+		for lang, version := range changes {
+			old, _ := current[lang].(string)
+			switch {
+			case version == "":
+				delete(current, lang)
+				delete(previous, lang)
+			case old != version:
+				current[lang] = version
+				if old != "" {
+					previous[lang] = old
+				}
+			}
+		}
+		return nil
+	})
 }

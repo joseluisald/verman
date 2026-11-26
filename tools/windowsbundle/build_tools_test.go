@@ -46,7 +46,7 @@ try {
     Remove-Item -LiteralPath $exe
     [IO.File]::WriteAllText((Join-Path $bin 'npm.ps1'),"throw 'nao executar npm.ps1'")
     try { Resolve-BuildNpm; throw 'deveria falhar sem npm nativo' }
-    catch { if ($_.Exception.Message -notlike '*verman use node lts*') { throw } }
+    catch { if ($_.Exception.Message -notlike '*verman global node lts*') { throw } }
 } finally { $env:PATH=$originalPath }
 $echoScript=Join-Path $env:VERMAN_BUILD_TEST_ROOT 'args com espaço.ps1'
 [IO.File]::WriteAllText($echoScript,'param([string]$Value) Write-Output $Value')
