@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"iter"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -225,19 +226,32 @@ func environmentValue(environ []string, name string) string {
 }
 
 func findOnPATH(name string, environ []string, extensions []string) (string, error) {
-	for _, entry := range filepath.SplitList(environmentValue(environ, "PATH")) {
-		if runtime.GOOS == "windows" {
-			entry = strings.Trim(entry, `"`)
-		}
-		if entry == "" || !filepath.IsAbs(entry) {
-			continue
-		}
-		for _, extension := range extensions {
-			candidate := filepath.Join(entry, name+extension)
-			if info, err := os.Stat(candidate); err == nil && info.Mode().IsRegular() && (runtime.GOOS == "windows" || info.Mode().Perm()&0111 != 0) {
-				return candidate, nil
+	for candidate := range pathExecutables(name, environ, extensions) {
+		return candidate, nil
+	}
+	return "", fmt.Errorf("comando %q não encontrado no PATH", name)
+}
+
+func pathExecutables(name string, environ, extensions []string) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		for _, entry := range filepath.SplitList(environmentValue(environ, "PATH")) {
+			if runtime.GOOS == "windows" {
+				entry = strings.Trim(entry, `"`)
+			}
+			if !filepath.IsAbs(entry) {
+				continue
+			}
+			for _, extension := range extensions {
+				candidate := filepath.Join(entry, name+extension)
+				if isExecutableFile(candidate) && !yield(candidate) {
+					return
+				}
 			}
 		}
 	}
-	return "", fmt.Errorf("comando %q não encontrado no PATH", name)
+}
+
+func isExecutableFile(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular() && (runtime.GOOS == "windows" || info.Mode().Perm()&0111 != 0)
 }

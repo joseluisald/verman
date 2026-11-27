@@ -15,19 +15,37 @@ import (
 )
 
 type CommandResolution struct {
-	Command        string   `json:"command"`
-	Owner          string   `json:"owner,omitempty"`
-	GlobalVersion  string   `json:"global_version,omitempty"`
-	PATHExecutable string   `json:"path_executable,omitempty"`
-	UsesShim       bool     `json:"uses_shim"`
-	Executable     string   `json:"executable,omitempty"`
-	Arguments      []string `json:"arguments,omitempty"`
-	Status         string   `json:"status"`
-	Detail         string   `json:"detail,omitempty"`
+	Command             string               `json:"command"`
+	Owner               string               `json:"owner,omitempty"`
+	GlobalVersion       string               `json:"global_version,omitempty"`
+	PATHExecutable      string               `json:"path_executable,omitempty"`
+	UsesShim            bool                 `json:"uses_shim"`
+	Executable          string               `json:"executable,omitempty"`
+	Arguments           []string             `json:"arguments,omitempty"`
+	ExternalExecutables []ExternalExecutable `json:"external_executables,omitempty"`
+	Status              string               `json:"status"`
+	Detail              string               `json:"detail,omitempty"`
 }
 
 var commandName = regexp.MustCompile("^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,127}$")
 var pathExtension = regexp.MustCompile(`^\.[A-Za-z0-9]{1,12}$`)
+
+func commandExtensions(name string, environ []string) []string {
+	if runtime.GOOS != "windows" || filepath.Ext(name) != "" {
+		return []string{""}
+	}
+	pathext := environmentValue(environ, "PATHEXT")
+	if pathext == "" {
+		pathext = ".COM;.EXE;.BAT;.CMD"
+	}
+	var extensions []string
+	for _, ext := range strings.Split(pathext, ";") {
+		if pathExtension.MatchString(ext) {
+			extensions = append(extensions, ext)
+		}
+	}
+	return extensions
+}
 
 // Which explica a busca no PATH e o plano do Verman sem executar a ferramenta.
 func (s *Service) Which(dir, name string, environ []string) (CommandResolution, error) {
@@ -35,23 +53,10 @@ func (s *Service) Which(dir, name string, environ []string) (CommandResolution, 
 		return CommandResolution{}, fault.Usage("informe o nome de um comando, como npm ou php")
 	}
 	lookup := name
-	extensions := []string{""}
+	extensions := commandExtensions(name, environ)
 	if runtime.GOOS == "windows" {
 		lookup = strings.ToLower(lookup)
-		if ext := filepath.Ext(lookup); ext == "" {
-			extensions = nil
-			pathext := environmentValue(environ, "PATHEXT")
-			if pathext == "" {
-				pathext = ".COM;.EXE;.BAT;.CMD"
-			}
-			for _, ext := range strings.Split(pathext, ";") {
-				if pathExtension.MatchString(ext) {
-					extensions = append(extensions, ext)
-				}
-			}
-		} else {
-			lookup = strings.TrimSuffix(lookup, ext)
-		}
+		lookup = strings.TrimSuffix(lookup, filepath.Ext(lookup))
 	}
 	result := CommandResolution{Command: name, Status: "not_found"}
 	result.PATHExecutable, _ = findOnPATH(name, environ, extensions)
@@ -64,6 +69,11 @@ func (s *Service) Which(dir, name string, environ []string) (CommandResolution, 
 		return result, nil
 	}
 	result.Owner = definition.ID
+	roots, err := config.InstallRoots()
+	if err != nil {
+		return result, err
+	}
+	result.ExternalExecutables = externalExecutables(name, definition.ID, environ, extensions, roots)
 	cfg, err := config.LoadGlobalConfig()
 	if err != nil {
 		return result, err

@@ -19,7 +19,7 @@ func newListCmd() *cobra.Command {
 	command := &cobra.Command{
 		Use:     "list [linguagem]",
 		Short:   "Lista versões instaladas ou disponíveis para instalar",
-		Long:    "Consulta instalações locais sem rede. Use --available para consultar o catálogo remoto da linguagem. A seleção global não indica ativação no terminal.",
+		Long:    "Lista versões gerenciadas e caminhos de executáveis externos. Use --available para consultar o catálogo remoto da linguagem. A seleção global não indica ativação no terminal.",
 		Example: "  verman list\n  verman list php\n  verman list python --available\n  verman list node --available --refresh",
 		Args:    cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -111,24 +111,14 @@ func writeAvailableList(out io.Writer, _ string, language string, catalog instal
 	return err
 }
 
-func writeLocalList(out io.Writer, _ string, args []string) error {
-	languages := tool.Languages()
-	if len(args) == 1 {
-		if err := tool.ValidateLanguage(args[0]); err != nil {
-			return err
-		}
-		languages = args
-	}
-	global, err := config.LoadGlobalConfig()
+func writeLocalList(out io.Writer, cwd string, args []string) error {
+	data, err := localListData(cwd, args)
 	if err != nil {
 		return err
 	}
 	var output strings.Builder
-	for i, language := range languages {
-		versions, err := installer.ListInstalled(language)
-		if err != nil {
-			return err
-		}
+	for i, item := range data {
+		language, versions := item.Language, item.Installed
 		if i > 0 {
 			output.WriteByte('\n')
 		}
@@ -140,7 +130,7 @@ func writeLocalList(out io.Writer, _ string, args []string) error {
 				fmt.Fprintf(&output, "  %s\n", version)
 			}
 		}
-		if version := global.Tools[language]; version != "" {
+		if version := item.GlobalVersion; version != "" {
 			status := "instalada"
 			if !installer.IsInstalled(language, version) {
 				status = "não instalada"
@@ -152,6 +142,9 @@ func writeLocalList(out io.Writer, _ string, args []string) error {
 			providers[language] = definition.Name + " oficial"
 		}
 		fmt.Fprintf(&output, "  Provedor de instalação: %s (windows/amd64).\n", providers[language])
+		if err := writeExternalExecutables(&output, item.ExternalExecutables); err != nil {
+			return err
+		}
 	}
 	_, err = io.WriteString(out, output.String())
 	return err

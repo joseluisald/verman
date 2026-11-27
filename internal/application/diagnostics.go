@@ -13,17 +13,18 @@ import (
 )
 
 type ToolDiagnostic struct {
-	Language           string `json:"language"`
-	Version            string `json:"version,omitempty"`
-	Source             string `json:"source"`
-	ConfigPath         string `json:"config_path,omitempty"`
-	Installed          bool   `json:"installed"`
-	ExpectedExecutable string `json:"expected_executable,omitempty"`
-	PATHExecutable     string `json:"path_executable,omitempty"`
-	PATHMatches        bool   `json:"path_matches"`
-	UsesShim           bool   `json:"uses_shim,omitempty"`
-	Status             string `json:"status"`
-	Detail             string `json:"detail,omitempty"`
+	Language            string               `json:"language"`
+	Version             string               `json:"version,omitempty"`
+	Source              string               `json:"source"`
+	ConfigPath          string               `json:"config_path,omitempty"`
+	Installed           bool                 `json:"installed"`
+	ExpectedExecutable  string               `json:"expected_executable,omitempty"`
+	PATHExecutable      string               `json:"path_executable,omitempty"`
+	ExternalExecutables []ExternalExecutable `json:"external_executables,omitempty"`
+	PATHMatches         bool                 `json:"path_matches"`
+	UsesShim            bool                 `json:"uses_shim,omitempty"`
+	Status              string               `json:"status"`
+	Detail              string               `json:"detail,omitempty"`
 }
 type DiagnosticReport struct {
 	Schema                int              `json:"schema"`
@@ -57,6 +58,10 @@ func (s *Service) Diagnose(dir string, languages, environ []string) (DiagnosticR
 	if err != nil {
 		return DiagnosticReport{}, err
 	}
+	external, err := ExternalInstallations(languages, environ)
+	if err != nil {
+		return DiagnosticReport{}, err
+	}
 	report := DiagnosticReport{Schema: 1, Directory: dir, Platform: runtime.GOOS + "/" + runtime.GOARCH, Tools: []ToolDiagnostic{}, Warnings: []string{}}
 	for _, entry := range environ {
 		pair := strings.SplitN(entry, "=", 2)
@@ -67,6 +72,7 @@ func (s *Service) Diagnose(dir string, languages, environ []string) (DiagnosticR
 	}
 	for _, language := range languages {
 		item := ToolDiagnostic{Language: language, Source: "none", Status: "not_selected"}
+		item.ExternalExecutables = external[language]
 		item.PATHExecutable, _ = FindExecutable(language, environ)
 		if version := global.Tools[language]; version != "" {
 			item.Version = version
@@ -116,14 +122,7 @@ func sameExecutable(a, b string) bool {
 	if a == "" || b == "" {
 		return false
 	}
-	if resolved, err := filepath.EvalSymlinks(a); err == nil {
-		a = resolved
-	}
-	if resolved, err := filepath.EvalSymlinks(b); err == nil {
-		b = resolved
-	}
-	a = filepath.Clean(a)
-	b = filepath.Clean(b)
+	a, b = resolvedPath(a), resolvedPath(b)
 	if runtime.GOOS == "windows" {
 		return strings.EqualFold(a, b)
 	}

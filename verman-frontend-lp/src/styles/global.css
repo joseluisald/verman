@@ -270,6 +270,10 @@ code {
   display: none;
 }
 .mobile-nav {
+  display: none;
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 10px 26px 22px;
   background: #f8faf6;
   border-top: 1px solid #e3eadd;
@@ -279,6 +283,31 @@ code {
   justify-content: space-between;
   padding: 14px 0;
   font-size: 14px;
+}
+.menu-toggle svg + svg,
+.menu-toggle[aria-expanded="true"] svg:first-child {
+  display: none;
+}
+.menu-toggle[aria-expanded="true"] svg + svg {
+  display: block;
+}
+[data-copy] {
+  user-select: none;
+}
+[data-copy][data-copied] svg {
+  display: none;
+}
+[data-copy][data-copied]:has(svg)::before {
+  content: "";
+  width: 12px;
+  height: 7px;
+  margin-inline: 2px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  rotate: -45deg;
+}
+.code-copy {
+  min-width: 4.75rem;
 }
 .eyebrow {
   @apply inline-flex items-center;
@@ -740,6 +769,11 @@ code {
   }
   .menu-toggle {
     display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .mobile-nav {
+    display: block;
   }
   .header-actions {
     gap: 14px;
@@ -1037,6 +1071,9 @@ code {
     font-size: 0.75rem;
   }
   .doc-prose {
+    font-size: 1rem;
+  }
+  .docs-search input {
     font-size: 1rem;
   }
   .doc-description {

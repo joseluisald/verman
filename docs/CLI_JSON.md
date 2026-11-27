@@ -43,6 +43,8 @@ Em falha, `success=false` e `error` contém `code`, `message` e `hint`. `data` �
 
 Campos novos podem ser acrescentados no mesmo schema; consumidores devem ignorar campos desconhecidos. Mudanças incompatíveis exigem outro número. Ordem de propriedades não faz parte do contrato. O catálogo interno usa schema 1 e os metadados de instalação usam schema próprio.
 
+`list` local, `doctor` e `which` podem incluir `external_executables` com objetos `{path, source}`. A origem é `path` ou `known_location`. A lista aparece quando há resultados e mantém a ordem do PATH antes dos locais conhecidos. `path_executable` continua sendo o primeiro resultado do PATH. Um local conhecido fora do PATH, por si só, preserva o estado `not_found` de `which`.
+
 **Migração do doctor:** antes o relatório schema 1 ocupava a raiz. Agora o envelope é schema 2 e o relatório está em `data`. No PowerShell:
 
 ```powershell

@@ -1,5 +1,5 @@
 #ifndef ProductVersion
-  #define ProductVersion "0.6.1"
+  #define ProductVersion "0.6.2"
 #endif
 #ifndef PayloadDir
   #error Informe /DPayloadDir com a pasta preparada pelo build-windows.ps1

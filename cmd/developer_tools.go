@@ -160,6 +160,9 @@ func newWhichCmd() *cobra.Command {
 			}
 			out := cmd.OutOrStdout()
 			fmt.Fprintf(out, "PATH: %s\n", displayVersion(result.PATHExecutable))
+			if err := writeExternalExecutables(out, result.ExternalExecutables); err != nil {
+				return err
+			}
 			if result.GlobalVersion != "" {
 				fmt.Fprintf(out, "Seleção global: %s %s\n", result.Owner, result.GlobalVersion)
 			}

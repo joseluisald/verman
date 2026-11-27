@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { api, preview } from "./bridge";
-import { CommandLookup, DeveloperTools } from "./DeveloperTools";
+import { CommandLookup, DeveloperTools, ExternalExecutableList } from "./DeveloperTools";
 import type {
   Catalog,
   Language,
@@ -305,6 +305,7 @@ function App() {
         t.status === "installation_invalid",
     ).length || 0;
   const current = snapshot?.tools.find((t) => t.language === lang);
+  const external = snapshot?.diagnosis.tools.find((t) => t.language === lang)?.external_executables;
   const versions =
     catalog?.versions.filter((v) => v.version.includes(filter)) || [];
   return (
@@ -668,6 +669,12 @@ function App() {
                 role="tabpanel"
                 aria-labelledby={"language-tab-" + lang}
               >
+                {!!external?.length && (
+                  <div className="catalog-external">
+                    <h2>Instalações externas encontradas</h2>
+                    <ExternalExecutableList entries={external} />
+                  </div>
+                )}
                 <div className="catalog-toolbar">
                   <label className="search">
                     <Icon name="search" />
@@ -978,7 +985,7 @@ function App() {
                         : d.path_matches
                           ? "Caminho corresponde"
                           : d.status === "not_selected"
-                            ? "Sem seleção"
+                            ? d.external_executables?.length ? "Externo encontrado" : "Sem seleção"
                             : "Ajuste necessário"}
                     </span>
                   </div>
@@ -994,6 +1001,12 @@ function App() {
                       <dt>Encontrado no PATH</dt>
                       <dd>{d.path_executable || "Não encontrado"}</dd>
                     </div>
+                    {!!d.external_executables?.length && (
+                      <div>
+                        <dt>Executáveis externos</dt>
+                        <dd><ExternalExecutableList entries={d.external_executables} /></dd>
+                      </div>
+                    )}
                   </dl>
                   {d.detail && (
                     <div className="diagnosis-action">
@@ -1014,7 +1027,7 @@ function App() {
               <div className="info-note">
                 <Icon name="shield" />
                 <p>
-                  Este diagnóstico é offline e não executa runtimes. Aliases e
+                  O diagnóstico identifica os arquivos sem executá-los. Aliases e
                   funções do terminal não são inspecionados; no PowerShell,
                   confira <code>Get-Command php -All</code>.
                 </p>

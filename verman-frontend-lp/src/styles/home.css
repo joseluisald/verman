@@ -5,6 +5,7 @@
   --home-paper: #f9fbf8;
   --home-mint: #bce5ce;
   --home-forest: #10251f;
+  --home-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   color: var(--home-ink);
   background: var(--home-paper);
 }
@@ -167,7 +168,7 @@
   font-size: clamp(2.85rem, 5.1vw, 4.85rem);
   font-weight: 690;
   line-height: 0.99;
-  letter-spacing: -0.066em;
+  letter-spacing: -0.058em;
 }
 .hero-copy h1 em {
   color: var(--home-mint);
@@ -305,9 +306,7 @@
   font-size: 0.88rem;
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-.tool-chip:hover {
-  background: #e3eee6;
+  user-select: none;
 }
 .tool-chip[aria-selected="true"] {
   border-color: #88b39c;
@@ -324,6 +323,9 @@
 }
 .tool-logo img {
   object-fit: contain;
+}
+.home-link.tool-jump {
+  display: none;
 }
 .terminal-panel {
   min-width: 0;
@@ -346,13 +348,28 @@
   color: #d4e6da;
   font-size: 0.86rem;
 }
+.terminal-context {
+  flex-wrap: wrap;
+}
+.terminal-tool {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #bce5ce17;
+  color: #cbe9d6;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
 .terminal-copy {
-  min-height: 36px;
+  flex: 0 0 auto;
+  justify-content: center;
+  min-width: 92px;
+  min-height: 44px;
   padding-inline: 8px;
   border-radius: 4px;
 }
-.terminal-copy:hover {
+.terminal-copy[data-copied] {
   background: #bce5ce24;
+  color: #bce5ce;
 }
 .terminal-body {
   display: grid;
@@ -418,9 +435,6 @@
   font-size: 0.89rem;
   text-align: left;
 }
-.gallery-tabs button:hover {
-  background: #bce5ce17;
-}
 .gallery-tabs button[aria-pressed="true"] {
   border-color: #bce5ce69;
   background: #bce5ce27;
@@ -471,6 +485,10 @@
 }
 .gallery-caption p {
   color: #ecf4ee;
+}
+.gallery-message:not(:empty) {
+  margin-top: 12px;
+  color: #f9d9ba;
 }
 .screenshot-dialog {
   position: fixed;
@@ -564,14 +582,11 @@
 .path-inline .icon-button,
 .workflow-code .icon-button {
   display: grid;
-  width: 37px;
-  height: 37px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   padding: 0;
   border-radius: 4px;
-}
-.path-inline .icon-button:hover {
-  background: #dcece0;
 }
 .home-update {
   background: #e7f0e8;
@@ -623,10 +638,7 @@
   line-height: 1.7;
 }
 .workflow-code .icon-button {
-  flex: 0 0 37px;
-}
-.workflow-code .icon-button:hover {
-  background: #bce5ce27;
+  flex: 0 0 44px;
 }
 .home-assurance {
   padding-block: 38px;
@@ -718,7 +730,7 @@
   rotate: 90deg;
 }
 .faq-list details[open] .faq-plus::after {
-  display: none;
+  rotate: 0deg;
 }
 .faq-list details p {
   padding: 0 30px 18px 3px;
@@ -802,6 +814,12 @@
   .tools-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .home-link.tool-jump {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-inline: 14px;
+  }
   .terminal-body {
     min-height: 181px;
   }
@@ -837,12 +855,85 @@
     grid-template-columns: 1fr;
   }
 }
+@media (hover: hover) and (pointer: fine) {
+  .tool-chip[aria-selected="false"]:hover {
+    background: #e3eee6;
+  }
+  .gallery-tabs button[aria-pressed="false"]:hover {
+    background: #bce5ce17;
+  }
+  .terminal-copy:hover,
+  .workflow-code .icon-button:hover {
+    background: #bce5ce24;
+  }
+  .path-inline .icon-button:hover {
+    background: #dcece0;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .hero-visual {
-    animation: hero-arrive 460ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  .hero-copy > h1,
+  .hero-copy > p {
+    animation: hero-arrive 650ms var(--home-ease-out) backwards;
+  }
+  .hero-copy > p {
+    animation-delay: 75ms;
+  }
+  .hero-screen {
+    animation: hero-arrive 740ms var(--home-ease-out) 90ms backwards;
+  }
+  .hero-terminal {
+    animation: hero-arrive 660ms var(--home-ease-out) 175ms backwards;
+  }
+  .screenshot-dialog[open] {
+    animation: screenshot-open 250ms var(--home-ease-out) backwards;
+  }
+  .faq-plus::after {
+    transition: rotate 220ms var(--home-ease-out);
+  }
+  @supports (interpolate-size: allow-keywords) and selector(::details-content) {
+    .faq-list details {
+      interpolate-size: allow-keywords;
+    }
+    .faq-list details::details-content {
+      block-size: 0;
+      overflow: clip;
+      opacity: 0.25;
+      transition:
+        block-size 280ms var(--home-ease-out),
+        opacity 220ms var(--home-ease-out),
+        content-visibility 280ms allow-discrete;
+    }
+    .faq-list details[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+  @supports not ((interpolate-size: allow-keywords) and selector(::details-content)) {
+    .faq-list details[open] > p {
+      animation: faq-answer-in 220ms var(--home-ease-out);
+    }
+  }
+  .tool-chip,
+  .gallery-tabs button,
+  .home [data-copy] {
+    transition: scale 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .tool-chip:active:not(:focus-visible),
+  .gallery-tabs button:active:not(:focus-visible),
+  .home [data-copy]:active:not(:focus-visible) {
+    scale: 0.98;
+    transition-duration: 90ms;
   }
 }
 @keyframes hero-arrive {
-  from { opacity: 0.78; translate: 0 9px; }
+  from { opacity: 0.2; translate: 0 24px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes screenshot-open {
+  from { opacity: 0.6; scale: 0.96; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes faq-answer-in {
+  from { opacity: 0.25; translate: 0 -5px; }
   to { opacity: 1; translate: 0 0; }
 }

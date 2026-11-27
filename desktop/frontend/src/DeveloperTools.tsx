@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./bridge";
 import { names } from "./tools";
-import type { CommandResolution, ImportPlan, Request, Runtime, UpdateStatus } from "./types";
+import type { CommandResolution, ExternalExecutable, ImportPlan, Request, Runtime, UpdateStatus } from "./types";
 
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 
@@ -148,6 +148,19 @@ export function DeveloperTools({ tools, busy, confirm, start }: UpdatesProps) {
   );
 }
 
+export function ExternalExecutableList({ entries }: { entries: ExternalExecutable[] }) {
+  return (
+    <ul className="external-executables">
+      {entries.map(entry => (
+        <li key={entry.path}>
+          <code>{entry.path}</code>
+          <span>{entry.source === "path" ? "No PATH" : "Local conhecido"}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function CommandLookup() {
   const [command, setCommand] = useState("npm");
   const [result, setResult] = useState<CommandResolution>();
@@ -177,6 +190,7 @@ export function CommandLookup() {
         <div role="status">
           <dl>
             <div><dt>Encontrado no PATH do app</dt><dd>{result.path_executable || "Não encontrado"}</dd></div>
+            {!!result.external_executables?.length && <div><dt>Executáveis externos</dt><dd><ExternalExecutableList entries={result.external_executables} /></dd></div>}
             <div><dt>Executável usado pelo Verman</dt><dd>{result.executable || "—"}</dd></div>
             {result.global_version && <div><dt>Versão global</dt><dd>{result.owner && names[result.owner]} {result.global_version}</dd></div>}
             {!!result.arguments?.length && <div><dt>Argumentos do Verman</dt><dd>{result.arguments.join(" · ")}</dd></div>}

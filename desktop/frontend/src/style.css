@@ -1184,6 +1184,35 @@ summary::-webkit-details-marker {
   color: #6f8363;
   overflow-wrap: anywhere;
 }
+.catalog-external {
+  padding: 16px 22px;
+  border-bottom: 1px solid #e4eadd;
+}
+.catalog-external h2 {
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+.external-executables {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+}
+.external-executables li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.external-executables code {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.external-executables span {
+  font-family: inherit;
+  white-space: nowrap;
+}
 .diagnosis-action {
   display: flex;
   align-items: center;

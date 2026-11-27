@@ -5,6 +5,10 @@ export type Runtime = {
   global_version: string;
   previous?: string;
 };
+export type ExternalExecutable = {
+  path: string;
+  source: "path" | "known_location";
+};
 export type Diagnosis = {
   language: Language;
   version?: string;
@@ -13,6 +17,7 @@ export type Diagnosis = {
   installed: boolean;
   expected_executable?: string;
   path_executable?: string;
+  external_executables?: ExternalExecutable[];
   path_matches: boolean;
   uses_shim?: boolean;
   status: string;
@@ -78,6 +83,7 @@ export type CommandResolution = {
   owner?: Language;
   global_version?: string;
   path_executable?: string;
+  external_executables?: ExternalExecutable[];
   uses_shim: boolean;
   executable?: string;
   arguments?: string[];

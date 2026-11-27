@@ -13,6 +13,12 @@ O alvo validado é Windows/amd64, usando PowerShell e Git Bash/sh. Runtimes nati
 
 Antes de trocar Python, desative venv/Conda. O Verman seleciona a versão base; não migra um venv já criado. Crie outro ambiente com o Python desejado e reinstale as dependências do projeto. `doctor` informa `VIRTUAL_ENV`/`CONDA_PREFIX` e recomenda essa ação; a CLI não desativa ambientes automaticamente.
 
+## Instalações externas
+
+`verman list node`, `verman doctor php` e `verman which dotnet` mostram caminhos externos. No desktop, consulte **Ferramentas** ou **Diagnóstico**. O Verman percorre as pastas absolutas no PATH do processo, inclusive depois dos próprios shims. No Windows, também consulta locais conhecidos de Node.js, PHP e .NET, como as pastas de programas, o vínculo configurado pelo nvm-windows, PHP/XAMPP na unidade do sistema e os diretórios informados por `DOTNET_ROOT`.
+
+A origem **PATH** indica que o executável está em uma das entradas do PATH. A origem **Local conhecido** identifica um arquivo detectado pela sondagem de diretórios. Para uma instalação em uma pasta personalizada, a descoberta depende de ela estar no PATH ou em um dos locais sondados. O diagnóstico identifica o arquivo sem executá-lo, sem inferir a versão e sem alterar a instalação ou a seleção global.
+
 ## Offline e indisponibilidade
 
 `list` local, `doctor`, `verify`, `recover`, `exec` e os shims não consultam rede. `install --global` e `global` com versão exata já instalada também funcionam offline. `--offline` bloqueia a rede nos serviços de instalação/resolução e permite ler catálogos previamente armazenados, mesmo antigos, com aviso. `--refresh` é incompatível com `--offline`.

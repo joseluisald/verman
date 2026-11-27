@@ -8,6 +8,8 @@ O núcleo e a CLI usam Go. O desktop Windows usa Wails v2.17.1 e React/TypeScrip
 
 ## Estado atual confirmado
 
+- `list` local, `doctor` e `which` informam executáveis externos encontrados no PATH, além de locais conhecidos de Node.js, PHP e .NET no Windows. A UI mostra os resultados em Ferramentas e Diagnóstico. A consulta não executa os candidatos nem altera as seleções. O levantamento para Linux está em [docs/LINUX.md](docs/LINUX.md).
+
 - Desde 0.6.0, o estado global registra a seleção anterior por ferramenta no mesmo TOML e lock. `outdated`, `update`, `rollback`, `which`, `export` e `import` usam casos de uso compartilhados com a UI. A importação valida versões exatas e dependências, prepara os downloads e publica as seleções em uma única gravação. A consulta `which` trabalha com o PATH recebido e o plano do Verman, sem executar a ferramenta.
 
 Esta descrição corresponde ao código de novembro de 2026. Atualize-a quando o comportamento mudar. Os Steps 1 a 9 estão implementados dentro do escopo Windows/amd64, incluindo PowerShell, Git Bash/sh, hooks opcionais, exec, seleção global, aliases e pacote local versionado.

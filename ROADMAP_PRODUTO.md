@@ -83,7 +83,7 @@ Conclusão: é necessário distinguir claramente versão instalada, seleção sa
 
 **Matriz e limites:** [docs/PROVEDORES.md](docs/PROVEDORES.md) registra as plataformas avaliadas e versões executadas. Windows/amd64 permanece o único alvo habilitado; Linux/macOS/ARM64 exigem provedores/layouts e validação próprios. Catálogo não é certificação de execução de cada patch. Histórico PHP fica limitado pela disponibilidade de checksums; Python não varre todos os releases nem inclui assets sem digest. `supported_branch` não afirma que um patch antigo está atualizado. Política EOL não é feed de segurança em tempo real e hashes por HTTPS não equivalem a assinaturas dos distribuidores.
 
-**Aceite:** a matriz de versões/plataformas anunciada corresponde a instalações verificadas. O Windows/amd64 continua sendo o alvo inicial; expansão nativa de sistema exige validação própria.
+**Aceite:** a matriz de versões/plataformas anunciada corresponde a instalações verificadas. O Windows/amd64 continua sendo o alvo inicial; expansão nativa de sistema exige validação própria. O [mapeamento para Linux](docs/LINUX.md) propõe uma primeira entrega de CLI e os critérios para habilitar cada provedor.
 
 ## Step 5 — UI/UX e protótipo navegável
 

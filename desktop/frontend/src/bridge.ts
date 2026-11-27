@@ -1,5 +1,5 @@
 import { languages, names, descriptions } from "./tools";
-import type { Bridge, Snapshot, Operation, Language, Request } from "./types";
+import type { Bridge, Snapshot, Operation, Language, Request, ExternalExecutable } from "./types";
 export const preview = !window.go?.main?.App;
 const installed: Record<Language, string[]> = {
   node: ["22.12.0", "22.11.0"],
@@ -17,6 +17,7 @@ function select(language: Language, version: string) {
   global[language] = version;
 }
 const operations: Operation[] = [];
+const demoExternalPHP: ExternalExecutable = { path: "D:\\PHP\\php-8.3.7\\php.exe", source: "path" };
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const demo: Bridge = {
   async Snapshot() {
@@ -40,8 +41,11 @@ const demo: Bridge = {
           status: language === "php" ? "activation_required" : "shim_ready",
           path_executable:
             language === "php"
-              ? "D:\\PHP\\php-8.3.7\\php.exe"
+              ? demoExternalPHP.path
               : "C:\\verman\\bin\\" + language + ".exe",
+          external_executables: language === "php"
+            ? [demoExternalPHP]
+            : undefined,
           expected_executable:
             "C:\\Users\\voce\\.verman\\installs\\" +
             language +
@@ -74,9 +78,10 @@ const demo: Bridge = {
     if (!owner) return { command, uses_shim: false, status: "not_found", detail: "Comando ausente na prévia." };
     return {
       command, owner, global_version: global[owner],
-      path_executable: `C:\\verman\\bin\\${command}.exe`,
+      path_executable: owner === "php" ? demoExternalPHP.path : `C:\\verman\\bin\\${command}.exe`,
+      external_executables: owner === "php" ? [demoExternalPHP] : undefined,
       executable: `C:\\verman\\tools\\${owner}\\${global[owner]}\\${owner}.exe`,
-      uses_shim: true, status: "shim_ready",
+      uses_shim: owner !== "php", status: owner === "php" ? "activation_required" : "shim_ready",
     };
   },
   async ExportEnvironment() {
@@ -188,7 +193,7 @@ const demo: Bridge = {
   },
   async SetupInfo() {
     return {
-      version: "0.6.1 · prévia",
+      version: "0.6.2 · prévia",
       cli_path: "C:\\verman\\verman.exe",
       cli_exists: true,
       shims: Object.fromEntries(languages.map(language => [language, language !== "php"])) as Record<Language, boolean>,

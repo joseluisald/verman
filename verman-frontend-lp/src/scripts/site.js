@@ -1,5 +1,21 @@
 import Alpine from "@alpinejs/csp";
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const easeOut = "cubic-bezier(0.23, 1, 0.32, 1)";
+
+if (!reducedMotion.matches && "IntersectionObserver" in window) {
+  const reveal = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      reveal.unobserve(target);
+      if (reducedMotion.matches || target.contains(document.activeElement)) continue;
+      target.animate(
+        [{ opacity: 0.35, translate: "0 24px" }, { opacity: 1, translate: "0 0" }],
+        { duration: 560, easing: easeOut },
+      );
+    }
+  }, { rootMargin: "0px 0px -56px 0px" });
+  document.querySelectorAll("[data-reveal]").forEach(target => reveal.observe(target));
+}
 
 Alpine.data("siteHeader", () => ({
   open: false,
@@ -8,6 +24,11 @@ Alpine.data("siteHeader", () => ({
   },
   closeMenu() {
     this.open = false;
+  },
+  dismissMenu() {
+    if (!this.open) return;
+    this.closeMenu();
+    this.$root.querySelector(".menu-toggle").focus();
   },
 }));
 
@@ -26,8 +47,13 @@ Alpine.data("toolTerminal", () => ({
       `verman install ${id} ${id === "node" ? "lts" : "latest"} --global`,
       item.dataset.command,
     ];
-    this.$root.querySelector("[data-terminal-code]").textContent =
-      commands.join("\n");
+    const code = this.$root.querySelector("[data-terminal-code]");
+    const nextCommands = commands.join("\n");
+    if (code.textContent !== nextCommands) {
+      updateCopyButton(this.$root.querySelector(".terminal-copy"), false);
+      code.textContent = nextCommands;
+    }
+    this.$root.querySelector("[data-terminal-tool]").textContent = item.dataset.name;
     this.$root.querySelector("[data-tool-description]").textContent =
       item.dataset.description;
     this.$root.querySelectorAll("[data-tool]").forEach((button) => {
@@ -63,6 +89,9 @@ Alpine.data("toolTerminal", () => ({
 
 Alpine.data("desktopGallery", () => ({
   current: 0,
+  selection: 0,
+  loading: false,
+  message: "",
   screens: [
     {
       src: "/screenshots/visao-geral.png",
@@ -100,23 +129,34 @@ Alpine.data("desktopGallery", () => ({
   },
   async chooseScreen(event) {
     const next = Number(event.currentTarget.dataset.screen);
-    if (next === this.current) return;
-    const animate = event.detail > 0 && !reducedMotion.matches;
-    const image = this.$root.querySelector(".desktop-frame img");
-    image.getAnimations().forEach(animation => animation.cancel());
-    this.current = next;
-    if (!animate) return;
-    await this.$nextTick();
+    const selection = ++this.selection;
+    this.message = "";
+    this.loading = next !== this.current;
+    if (!this.loading) return;
+    const pointer = event.detail > 0;
+    const preview = new Image();
+    preview.src = this.screens[next].src;
     try {
-      await image.decode();
+      await preview.decode();
     } catch {
+      if (this.selection === selection) {
+        this.loading = false;
+        this.message = "Não foi possível carregar a captura. Tente novamente.";
+      }
       return;
     }
-    if (this.current === next && !reducedMotion.matches)
-      image.animate([{ opacity: 0.78 }, { opacity: 1 }], {
-        duration: 180,
-        easing: "cubic-bezier(0.23, 1, 0.32, 1)",
-      });
+    if (this.selection !== selection) return;
+    const image = this.$root.querySelector(".desktop-frame img");
+    image.getAnimations().forEach(animation => animation.cancel());
+    this.loading = false;
+    this.current = next;
+    await this.$nextTick();
+    if (this.selection === selection && pointer && !reducedMotion.matches) {
+      image.animate(
+        [{ opacity: 0.5, translate: "0 6px" }, { opacity: 1, translate: "0 0" }],
+        { duration: 240, easing: easeOut },
+      );
+    }
   },
   openScreenshot() {
     const dialog = document.getElementById("screenshot-dialog");
@@ -168,25 +208,41 @@ Alpine.data("docsNav", () => ({
   },
 }));
 
-let toastTimeout;
-async function copyText(text) {
-  const status = document.getElementById("copy-status");
-  try {
-    await navigator.clipboard.writeText(text.trim());
-    status.textContent = "Copiado. Agora é só colar no terminal.";
-  } catch {
-    status.textContent =
-      "Não foi possível copiar. Selecione o comando e use Ctrl+C.";
+const copyTimers = new WeakMap();
+function updateCopyButton(button, copied) {
+  button.toggleAttribute("data-copied", copied);
+  const label = button.querySelector("[data-copy-label]");
+  if (label) label.textContent = copied ? "Copiado" : "Copiar";
+  clearTimeout(copyTimers.get(button));
+  if (copied) {
+    copyTimers.set(button, setTimeout(() => updateCopyButton(button, false), 2200));
+  } else {
+    copyTimers.delete(button);
   }
-  status.classList.add("visible");
-  clearTimeout(toastTimeout);
-  toastTimeout = setTimeout(() => status.classList.remove("visible"), 3000);
+}
+
+let copyErrorTimer;
+async function copyText(button, code) {
+  const text = code.innerText.trim();
+  const error = document.getElementById("copy-error");
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    error.textContent = "Não foi possível copiar. Selecione o texto para copiar manualmente.";
+    error.classList.add("visible");
+    clearTimeout(copyErrorTimer);
+    copyErrorTimer = setTimeout(() => error.classList.remove("visible"), 4000);
+    return;
+  }
+  error.classList.remove("visible");
+  document.getElementById("copy-status").replaceChildren("Copiado para a área de transferência.");
+  if (text === code.innerText.trim()) updateCopyButton(button, true);
 }
 document.addEventListener("click", (event) => {
   const button = event.target.closest("[data-copy]");
   if (!button) return;
   const code = button.closest("[data-code-block]").querySelector("code");
-  if (code) copyText(code.innerText);
+  if (code) copyText(button, code);
 });
 document.querySelectorAll(".doc-prose pre").forEach((pre) => {
   pre.setAttribute("data-code-block", "");
@@ -194,7 +250,10 @@ document.querySelectorAll(".doc-prose pre").forEach((pre) => {
   button.type = "button";
   button.className = "code-copy";
   button.dataset.copy = "";
-  button.textContent = "Copiar";
+  const label = document.createElement("span");
+  label.dataset.copyLabel = "";
+  label.textContent = "Copiar";
+  button.append(label);
   button.setAttribute("aria-label", "Copiar comando");
   pre.append(button);
 });

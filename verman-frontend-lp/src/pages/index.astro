@@ -20,7 +20,7 @@ const screens = [
 ];
 const features = [
   ['shield', 'Origem verificável', 'Cada provedor define a origem dos pacotes. O Verman confere o checksum antes de concluir a instalação.'],
-  ['search', 'Resolução de comandos', 'Compare o executável encontrado no PATH com o que o Verman selecionou, inclusive para npm e cargo.'],
+  ['search', 'Instalações externas', 'Encontre Node.js, PHP e .NET instalados fora do Verman e veja qual executável tem prioridade no PATH.'],
   ['folder', 'Ambiente portátil', 'Exporte as versões globais em JSON e revise as mudanças antes de importar em outro PC.'],
 ];
 const workflow = [
@@ -58,7 +58,7 @@ const questions = [
         </div>
         <div class="hero-visual">
           <figure class="hero-screen">
-            <img src="/screenshots/visao-geral.png" alt="Captura do Verman no Windows, mostrando as ferramentas disponíveis e a versão global selecionada do Node.js." width="1280" height="842" fetchpriority="high" />
+            <img src="/screenshots/visao-geral.png" alt="Captura do Verman no Windows, mostrando as ferramentas disponíveis e a versão global selecionada do Node.js." width="1280" height="850" fetchpriority="high" />
           </figure>
           <div class="hero-terminal">
             <div class="hero-terminal-title"><Icon name="terminal" size={16} /> PowerShell</div>
@@ -82,21 +82,22 @@ const questions = [
           <div><span class="home-kicker">Ferramentas</span><h2>Da sua stack ao terminal.</h2></div>
           <p>Escolha uma ferramenta para ver os comandos de instalação e testar a versão ativa.</p>
         </div>
-        <div class="tool-showcase">
+        <div class="tool-showcase" data-reveal>
           <div class="tools-list" role="tablist" aria-label="Ferramentas" @keydown="keyboard">
             {tools.map((tool, index) => (
               <button type="button" class="tool-chip" role="tab" id={`tool-${tool.id}`} aria-controls="tool-example"
                 aria-selected={index === 0 ? 'true' : 'false'} tabindex={index === 0 ? 0 : -1} data-tool={tool.id}
-                data-command={tool.command} data-description={tool.description} data-dependency={tool.dependency} @click="chooseTool">
+                data-name={tool.name} data-command={tool.command} data-description={tool.description} data-dependency={tool.dependency} @click="chooseTool">
                 <span class="tool-logo"><img src={tool.logo} alt="" width="22" height="22" /></span>
                 <span>{tool.name}</span>
               </button>
             ))}
           </div>
+          <a href="#tool-example" class="home-link tool-jump">Ver comandos da ferramenta</a>
           <div class="terminal-panel" id="tool-example" role="tabpanel" aria-labelledby="tool-node" tabindex="0" data-code-block>
             <div class="terminal-top">
-              <span><Icon name="terminal" size={17} /> PowerShell</span>
-              <button type="button" class="terminal-copy" data-copy aria-label="Copiar comandos da ferramenta"><Icon name="copy" size={16} /> Copiar</button>
+              <span class="terminal-context"><Icon name="terminal" size={17} /> PowerShell <span class="terminal-tool" data-terminal-tool>Node.js</span></span>
+              <button type="button" class="terminal-copy" data-copy aria-label="Copiar comandos da ferramenta"><Icon name="copy" size={16} /> <span data-copy-label>Copiar</span></button>
             </div>
             <div class="terminal-body">
               <pre><code data-terminal-code>verman list node --available{'\n'}verman install node lts --global{'\n'}node --version</code></pre>
@@ -125,17 +126,18 @@ const questions = [
               </button>
             ))}
           </div>
-          <figure class="gallery-figure">
+          <figure class="gallery-figure" :aria-busy="loading" data-reveal>
             <div class="desktop-frame">
-              <img src="/screenshots/visao-geral.png" :src="screen.src" alt="Visão geral real do Verman no Windows." :alt="screen.alt" width="1280" height="842" loading="lazy" />
+              <img src="/screenshots/visao-geral.png" :src="screen.src" alt="Visão geral real do Verman no Windows." :alt="screen.alt" width="1280" height="850" loading="lazy" />
               <button type="button" class="expand-button icon-button" @click="openScreenshot" aria-label="Ampliar captura do aplicativo"><Icon name="expand" size={19} /></button>
             </div>
             <figcaption class="gallery-caption"><p x-text="screen.caption" aria-live="polite">Veja as ferramentas e as versões globais do seu ambiente.</p><span>Capturas do aplicativo Windows</span></figcaption>
           </figure>
         </div>
+        <p class="gallery-message" role="status" x-text="message"></p>
         <dialog id="screenshot-dialog" class="screenshot-dialog" @click="backdrop" aria-label="Captura ampliada do Verman">
           <button type="button" class="dialog-close icon-button" @click="closeScreenshot" aria-label="Fechar captura ampliada" autofocus><Icon name="close" size={22} /></button>
-          <img alt="" width="1280" height="842" />
+          <img alt="" width="1280" height="850" />
         </dialog>
       </div>
     </section>
@@ -166,7 +168,7 @@ const questions = [
           <p>A versão anterior fica instalada para que você possa restaurar o padrão se precisar.</p>
           <a class="home-link" href="/docs/atualizacoes/">Abrir o guia de atualizações</a>
         </div>
-        <ol class="workflow">
+        <ol class="workflow" data-reveal>
           {workflow.map(({ title, text, commands }) => (
             <li>
               <div><h3>{title}</h3><p>{text}</p></div>
@@ -191,7 +193,7 @@ const questions = [
     <section class="home-guides home-section">
       <div class="container guide-layout">
         <div class="home-heading"><span class="home-kicker">Documentação</span><h2>Encontre o guia certo.</h2><a class="home-link" href="/docs/">Ver todos os guias</a></div>
-        <div class="guide-links">
+        <div class="guide-links" data-reveal>
           {guides.map(([href, icon, title, description]) => (
             <a href={href}><Icon name={icon} size={20} /><div><strong>{title}</strong><p>{description}</p></div></a>
           ))}
