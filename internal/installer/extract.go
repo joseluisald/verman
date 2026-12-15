@@ -5,6 +5,7 @@ import (
 	"archive/zip"
 	"compress/gzip"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -12,11 +13,21 @@ import (
 	"strings"
 )
 
+// ExtractWindowsPackageZIP extrai um pacote Windows verificado em uma pasta
+// temporária vazia. Alguns distribuidores escrevem separadores Windows no ZIP.
+func ExtractWindowsPackageZIP(ctx context.Context, archive, destination, prefix string) error {
+	return extractZIPPaths(ctx, archive, destination, prefix, true)
+}
+
 // Apenas arquivos regulares e diretórios são aceitos. ZIPs oficiais de Windows
 // não precisam de links; rejeitá-los evita escapes e ambiguidades na extração.
 func extractZIP(ctx context.Context, archive, destination, prefix string) error {
+	return extractZIPPaths(ctx, archive, destination, prefix, false)
+}
+
+func extractZIPPaths(ctx context.Context, archive, destination, prefix string, windowsPaths bool) error {
 	r, err := zip.OpenReader(archive)
-	if err != nil {
+	if err != nil && !(windowsPaths && r != nil && errors.Is(err, zip.ErrInsecurePath)) {
 		return err
 	}
 	defer r.Close()
@@ -28,7 +39,11 @@ func extractZIP(ctx context.Context, archive, destination, prefix string) error 
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		name := strings.TrimSuffix(file.Name, "/")
+		name := file.Name
+		if windowsPaths {
+			name = strings.ReplaceAll(name, `\`, "/")
+		}
+		name = strings.TrimSuffix(name, "/")
 		if name == prefix && file.FileInfo().IsDir() {
 			continue
 		}

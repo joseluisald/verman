@@ -735,6 +735,79 @@
 .faq-list details p {
   padding: 0 30px 18px 3px;
 }
+.home-server {
+  border-bottom: 1px solid var(--home-line);
+}
+.server-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 3vw, 2rem);
+}
+.server-card {
+  display: grid;
+  align-content: start;
+  grid-template-rows: auto auto 1fr auto auto;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--home-line);
+  border-radius: 1rem;
+  background: #fff;
+}
+.server-card svg {
+  color: #247155;
+}
+.server-card h3 {
+  font-size: 1.35rem;
+}
+.server-card p,
+.server-card ul,
+.server-note {
+  color: var(--home-muted);
+}
+.server-card ul {
+  display: grid;
+  gap: 0.4rem;
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+}
+.server-card .home-link {
+  justify-self: start;
+  margin-top: 0.5rem;
+}
+.server-note {
+  margin-top: 1.25rem;
+  font-size: 0.875rem;
+}
+.legacy-downloads {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgb(188 229 206 / 30%);
+}
+.legacy-downloads h3 {
+  font-size: 1rem;
+}
+.legacy-downloads article,
+.legacy-downloads article > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
+.legacy-downloads article {
+  justify-content: space-between;
+}
+.legacy-downloads p {
+  color: #d7e9df;
+}
+@media (max-width: 650px) {
+  .server-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .home-download {
   position: relative;
   isolation: isolate;

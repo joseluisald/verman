@@ -17,6 +17,9 @@ function select(language: Language, version: string) {
   global[language] = version;
 }
 const operations: Operation[] = [];
+const installedWindows = new Set(["iis", "vc-2010-x86", "vc-v14-x64"]);
+let demoTrust = false;
+const demoCertificates: Awaited<ReturnType<Bridge["CertificateInventory"]>>["certificates"] = [];
 const demoExternalPHP: ExternalExecutable = { path: "D:\\PHP\\php-8.3.7\\php.exe", source: "path" };
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const demo: Bridge = {
@@ -161,7 +164,23 @@ const demo: Bridge = {
       if (op.bytes === op.total) {
         op.status = "succeeded";
         op.finished = new Date().toISOString();
-        if (request.action === "import") {
+        if (request.action === "certificate" && request.certificate) {
+          const certificate = request.certificate;
+          if (certificate.action === "local" && certificate.host) {
+            demoTrust = true;
+            const host = certificate.host.toLowerCase();
+            if (!demoCertificates.some(item => item.names.includes(host))) {
+              demoCertificates.push({
+                names: [host],
+                thumbprint: Array.from(crypto.getRandomValues(new Uint8Array(20)), byte => byte.toString(16).padStart(2, "0")).join(""),
+                expires: new Date(Date.now() + 365 * 86400000).toISOString(),
+              });
+            }
+          }
+          if (certificate.action === "untrust") demoTrust = false;
+        } else if (request.action === "windows_setup") {
+          for (const component of request.components || []) installedWindows.add(component);
+        } else if (request.action === "import") {
           for (const entry of request.plan?.entries || []) {
             if (!installed[entry.language].includes(entry.version)) installed[entry.language].push(entry.version);
             select(entry.language, entry.version);
@@ -193,12 +212,55 @@ const demo: Bridge = {
   },
   async SetupInfo() {
     return {
-      version: "0.6.2 · prévia",
+      version: "0.6.4 · prévia",
       cli_path: "C:\\verman\\verman.exe",
       cli_exists: true,
       shims: Object.fromEntries(languages.map(language => [language, language !== "php"])) as Record<Language, boolean>,
       message: "Reabra terminais e editor depois de configurar o PATH.",
     };
+  },
+  async WindowsComponents() {
+    const items = [
+      { id: "iis", name: "IIS com FastCGI", group: "iis", detail: "Servidor web e console de gerenciamento", legacy: false },
+      { id: "rewrite", name: "URL Rewrite 2.1", group: "iis", detail: "rewrite_amd64_en-US.msi", legacy: false },
+      { id: "arr", name: "Application Request Routing 3.0", group: "iis", detail: "requestRouter_amd64.msi · requer URL Rewrite", legacy: false },
+      { id: "php-manager", name: "PHP Manager for IIS 2.12", group: "iis", detail: "PHPManagerForIIS_x64.msi · projeto arquivado", legacy: true },
+      { id: "web-deploy", name: "Web Deploy 4.0", group: "extras", detail: "Publicação e migração de sites IIS", legacy: false },
+      { id: "win-acme", name: "win-acme", group: "extras", detail: "Cliente ACME portátil para certificados HTTPS", legacy: false },
+      { id: "aspnet-hosting", name: "ASP.NET Core Hosting Bundle", group: "extras", detail: ".NET 10 LTS e integração com o IIS", legacy: false },
+      { id: "odbc18", name: "Microsoft ODBC Driver 18", group: "extras", detail: "Drivers x64 e x86 para SQL Server e Azure SQL", legacy: false },
+      { id: "sqlsrv", name: "SQLSRV e PDO_SQLSRV", group: "extras", detail: "Extensões para o PHP NTS x64 selecionado no Verman", legacy: false },
+      ...["2005", "2008", "2010", "2012", "2013", "2015", "v14"].flatMap(version => ["x86", "x64"].map(arch => ({
+        id: `vc-${version}-${arch}`, name: `Visual C++ ${version === "v14" ? "v14 atual" : version} (${arch})`,
+        group: "vc" as const, detail: version === "v14" ? "Visual Studio 2017, 2019, 2022 e 2026" : "", legacy: version !== "v14",
+      }))),
+    ] as const;
+    return items.map(item => {
+      const covered = item.id.startsWith("vc-2015-") && installedWindows.has(item.id.replace("vc-2015-", "vc-v14-"));
+      return {
+        ...item,
+        php_version: item.id === "sqlsrv" ? global.php : undefined,
+        unavailable: item.id === "sqlsrv" && !global.php ? "Selecione uma versão global do PHP em Ferramentas." : undefined,
+        installation: {
+          installed: covered || installedWindows.has(item.id),
+          version: covered || item.id === "vc-v14-x64" ? "14.52.37025.00" : undefined,
+          provided_by_v14: covered,
+        },
+      };
+    });
+  },
+  async CertificateInventory() {
+    return {
+      trust_installed: demoTrust,
+      certificates: demoCertificates,
+      sites: [{ id: 1, name: "Site de demonstração" }],
+    };
+  },
+  async OpenLocalHTTPS() {
+    throw Error("O site local pode ser aberto pelo aplicativo Windows.");
+  },
+  async CertificateInventoryElevated() {
+    return demo.CertificateInventory();
   },
   async Documentation(topic) {
     if (topic === "FERRAMENTAS") return "# Ferramentas disponíveis\n\nPrévia com dados simulados. O aplicativo Windows usa os serviços reais.\n\n" + languages.map(language => `- **${names[language]}**: ${descriptions[language]}`).join("\n") + "\n\n```powershell\nverman list bun --available\nverman install bun latest --global\nbun --version\n```";

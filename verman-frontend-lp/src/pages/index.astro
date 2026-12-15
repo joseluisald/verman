@@ -6,9 +6,12 @@ import { tools } from '../data/tools';
 import { readFile } from 'node:fs/promises';
 import '../styles/home.css';
 
-const release = JSON.parse(await readFile('public/downloads/release.json', 'utf8'));
+type Installer = { version: string; filename: string; bytes: number };
+const release: Installer & { legacy: Installer[] } = JSON.parse(await readFile('public/downloads/release.json', 'utf8'));
+const screenshots: { version: string } = JSON.parse(await readFile('public/screenshots/proveniencia.json', 'utf8'));
 const download = `/downloads/${product.filename}`;
-const size = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(release.bytes / 1024 / 1024);
+const formatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+const installerSize = (bytes: number) => formatter.format(bytes / 1024 / 1024);
 const featured = tools.slice(0, 7);
 const screens = [
   ['layers', 'Visão geral'],
@@ -33,6 +36,7 @@ const guides = [
   ['/docs/variaveis-de-ambiente/', 'settings', 'PATH e variáveis de ambiente', 'O que configurar e o que já vem pronto.'],
   ['/docs/comandos/', 'terminal', 'Comandos da CLI', 'Instalar, selecionar, executar e remover.'],
   ['/docs/diagnostico/', 'shield', 'Resolver um problema', 'Confira qual versão o terminal encontrou.'],
+  ['/docs/iis-e-certificados/', 'layers', 'Preparar IIS e HTTPS', 'Componentes do Windows, certificados e renovação.'],
 ];
 const questions = [
   ['Preciso desinstalar o Node, PHP ou Python que já tenho?', 'Não. O Verman mantém as instalações externas. Para usar as versões gerenciadas, deixe a pasta de shims do Verman no início do PATH e reabra seu terminal.'],
@@ -43,7 +47,7 @@ const questions = [
   ['O que acontece se eu remover o aplicativo?', 'O desinstalador preserva seus runtimes, configurações e projetos. Remover uma versão de ferramenta é uma operação separada dentro do Verman.'],
 ];
 ---
-<Base home>
+<Base home description="Gerencie versões de Node.js, PHP e Python no Windows x64. Prepare o IIS, instale dependências e configure certificados HTTPS pelo Verman Desktop.">
   <main id="conteudo" class="home">
     <section class="home-hero home-dark" aria-labelledby="hero-title">
       <div class="container hero-grid">
@@ -131,7 +135,7 @@ const questions = [
               <img src="/screenshots/visao-geral.png" :src="screen.src" alt="Visão geral real do Verman no Windows." :alt="screen.alt" width="1280" height="850" loading="lazy" />
               <button type="button" class="expand-button icon-button" @click="openScreenshot" aria-label="Ampliar captura do aplicativo"><Icon name="expand" size={19} /></button>
             </div>
-            <figcaption class="gallery-caption"><p x-text="screen.caption" aria-live="polite">Veja as ferramentas e as versões globais do seu ambiente.</p><span>Capturas do aplicativo Windows</span></figcaption>
+            <figcaption class="gallery-caption"><p x-text="screen.caption" aria-live="polite">Veja as ferramentas e as versões globais do seu ambiente.</p><span>Capturas do desktop v{screenshots.version}</span></figcaption>
           </figure>
         </div>
         <p class="gallery-message" role="status" x-text="message"></p>
@@ -139,6 +143,40 @@ const questions = [
           <button type="button" class="dialog-close icon-button" @click="closeScreenshot" aria-label="Fechar captura ampliada" autofocus><Icon name="close" size={22} /></button>
           <img alt="" width="1280" height="850" />
         </dialog>
+      </div>
+    </section>
+
+    <section id="iis-e-https" class="home-server home-section">
+      <div class="container">
+        <div class="home-heading heading-split">
+          <div><span class="home-kicker">Servidor Windows</span><h2>IIS e HTTPS no Verman.</h2></div>
+          <p>Prepare um computador para rodar PHP ou configure os componentes de hospedagem de uma VPS Windows com IIS.</p>
+        </div>
+        <div class="server-grid">
+          <article class="server-card">
+            <Icon name="layers" size={24} />
+            <h3>IIS e Visual C++</h3>
+            <p>Habilite IIS e FastCGI e instale URL Rewrite, ARR e PHP Manager. Escolha os redistribuíveis Visual C++ x86 e x64, de 2005 ao v14 atual para Visual Studio 2022 e 2026. O desktop detecta o que já está instalado.</p>
+            <ul>
+              <li>Web Deploy e ASP.NET Core Hosting Bundle para .NET 10 LTS</li>
+              <li>ODBC Driver 18, SQLSRV e PDO_SQLSRV para PHP 8.3 a 8.6</li>
+              <li>win-acme portátil para certificados HTTPS</li>
+            </ul>
+            <a class="home-link" href="/docs/iis-e-certificados/#prepare-o-iis">Preparar o IIS e instalar componentes</a>
+          </article>
+          <article class="server-card">
+            <Icon name="shield" size={24} />
+            <h3>HTTPS local em uma operação</h3>
+            <p>Informe o domínio de desenvolvimento e escolha o site do IIS. O Verman prepara o certificado, a confiança no Windows e o HTTPS local.</p>
+            <ul>
+              <li>Domínio apontado para <code>127.0.0.1</code> no arquivo <code>hosts</code></li>
+              <li>Binding HTTPS na porta 443 e botão para abrir o site</li>
+              <li>Exportação PFX com senha quando necessário</li>
+            </ul>
+            <a class="home-link" href="/docs/iis-e-certificados/#configure-o-https">Configurar HTTPS</a>
+          </article>
+        </div>
+        <p class="server-note">A instalação de componentes e alterações no IIS exigem autorização do Windows. Os fluxos elevados ainda aguardam validação de ponta a ponta em Windows limpo.</p>
       </div>
     </section>
 
@@ -221,9 +259,21 @@ const questions = [
         </div>
         <div class="download-actions">
           <a href={download} download class="button button-mint"><Icon name="windows" size={19} /> Baixar para Windows</a>
-          <p>x64 · {size} MiB · Sem assinatura digital</p>
+          <p>v{release.version} · x64 · {installerSize(release.bytes)} MiB · Sem assinatura digital</p>
           <div><a href={`${download}.sha256`} class="home-link" download>Conferir SHA-256</a><a class="home-link" href="/docs/instalacao/">Requisitos da prévia</a></div>
           <a class="home-link" href="/docs/migracao-055/">Migrar da versão 0.5.5</a>
+        </div>
+        <div class="legacy-downloads" id="versoes-legadas">
+          <h3>Versões legadas</h3>
+          {release.legacy.map(item => (
+            <article>
+              <p><strong>Verman {item.version}</strong> · Windows x64 · {installerSize(item.bytes)} MiB · Sem assinatura digital</p>
+              <div>
+                <a class="home-link" href={`/downloads/${item.filename}`} download>Baixar o instalador {item.version}</a>
+                <a class="home-link" href={`/downloads/${item.filename}.sha256`} download>Conferir SHA-256 do {item.version}</a>
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>

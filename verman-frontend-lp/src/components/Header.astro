@@ -10,6 +10,7 @@ const isDocs = Astro.url.pathname.startsWith('/docs');
     <nav class="desktop-nav" aria-label="Navegação principal">
       <a href="/#ferramentas">Ferramentas</a>
       <a href="/#desktop">Desktop</a>
+      <a href="/#iis-e-https">IIS e HTTPS</a>
       <a href="/#como-funciona">Como funciona</a>
       <a href="/docs/" aria-current={isDocs ? 'page' : undefined}>Documentação</a>
     </nav>
@@ -22,6 +23,7 @@ const isDocs = Astro.url.pathname.startsWith('/docs');
   <nav id="mobile-menu" class="mobile-nav" x-show="open" x-cloak aria-label="Navegação móvel">
     <a href="/#ferramentas" @click="closeMenu">Ferramentas </a>
     <a href="/#desktop" @click="closeMenu">Desktop</a>
+    <a href="/#iis-e-https" @click="closeMenu">IIS e HTTPS</a>
     <a href="/#como-funciona" @click="closeMenu">Como funciona </a>
     <a href="/docs/" @click="closeMenu">Documentação </a>
     <a href={`/downloads/${product.filename}`} download>Baixar para Windows <Icon name="download" size={17}/></a>

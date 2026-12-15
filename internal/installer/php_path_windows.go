@@ -13,6 +13,10 @@ import (
 // de ASCII não é interpretado como UTF-8 nesse ponto. Prefira o caminho curto
 // do pai já existente, e codifique o resultado exatamente na página ANSI local.
 func phpExtensionDir(final string) ([]byte, error) {
+	return phpINIPath(final, "ext")
+}
+
+func phpINIPath(final, relative string) ([]byte, error) {
 	parent := filepath.Dir(final)
 	ptr, err := syscall.UTF16PtrFromString(parent)
 	if err != nil {
@@ -24,7 +28,7 @@ func phpExtensionDir(final string) ([]byte, error) {
 			parent = syscall.UTF16ToString(buffer)
 		}
 	}
-	path := filepath.ToSlash(filepath.Join(parent, filepath.Base(final), "ext"))
+	path := filepath.ToSlash(filepath.Join(parent, filepath.Base(final), relative))
 	wide, err := syscall.UTF16FromString(path)
 	if err != nil {
 		return nil, err

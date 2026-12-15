@@ -65,6 +65,32 @@ export type Request = {
   expected?: string;
   offline?: boolean;
   plan?: ImportPlan;
+  components?: string[];
+  certificate?: CertificateRequest;
+};
+export type CertificateRequest = {
+  action: "local" | "export" | "untrust";
+  host?: string;
+  site_id?: number;
+  thumbprint?: string;
+};
+export type CertificateInventory = {
+  certificates: {
+    names: string[]; thumbprint: string; expires: string;
+  }[];
+  sites: { id: number; name: string }[];
+  iis_status?: string;
+  trust_installed: boolean;
+};
+export type WindowsComponent = {
+  id: string;
+  name: string;
+  group: "iis" | "vc" | "extras";
+  detail: string;
+  legacy: boolean;
+  installation: { installed: boolean; version?: string; provided_by_v14?: boolean; path?: string };
+  unavailable?: string;
+  php_version?: string;
 };
 export type UpdateStatus = {
   language: Language;
@@ -131,6 +157,10 @@ export type Bridge = {
   Operations(): Promise<Operation[]>;
   Cancel(id: string): Promise<void>;
   SetupInfo(): Promise<Setup>;
+  WindowsComponents(): Promise<WindowsComponent[]>;
+  CertificateInventory(): Promise<CertificateInventory>;
+  CertificateInventoryElevated(): Promise<CertificateInventory>;
+  OpenLocalHTTPS(host: string): Promise<void>;
   Documentation(topic: string): Promise<string>;
   OpenTerminal(): Promise<void>;
 };

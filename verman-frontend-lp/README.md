@@ -22,19 +22,19 @@ O site pronto fica em `dist/` desta pasta. O build verifica os tipos antes de ge
 
 ## Download do instalador
 
-Antes de `dev` e `build`, o script prepara o logo e verifica o SHA-256 do instalador em `assets/installers/`. Se a versão de `src/data/product.json` ainda não estiver nessa pasta, o script procura o build local em `../dist/`. Para gerar o pacote na raiz do repositório:
+Antes de `dev` e `build`, o script prepara o logo e verifica o SHA-256 de todos os instaladores declarados em `src/data/product.json`. O instalador principal é o 0.6.4. Os pacotes 0.6.3 e 0.6.2 ficam em **Versões legadas**. Os arquivos vêm de `assets/installers/` ou, se ausentes nessa pasta, de `../dist/`. Para gerar o pacote na raiz do repositório:
 
 ```powershell
-.\scripts\build-windows.ps1 -Version 0.6.2
+.\scripts\build-windows.ps1 -Version 0.6.4
 ```
 
-Para usar outra localização, informe o caminho completo e mantenha o `.sha256` ao lado:
+Para usar outra localização para o instalador principal, informe o caminho completo e mantenha o `.sha256` ao lado:
 
 ```powershell
-$env:VERMAN_INSTALLER_PATH = 'D:\Pacotes\Verman-Setup-0.6.2-windows-amd64.exe'
+$env:VERMAN_INSTALLER_PATH = 'D:\Pacotes\Verman-Setup-0.6.4-windows-amd64.exe'
 ```
 
-A cada versão distribuída, atualize `src/data/product.json` e copie o novo instalador e seu `.sha256` de `../dist/` para `assets/installers/`. O build gera as cópias públicas em `public/downloads/`.
+A cada versão distribuída, atualize `src/data/product.json` e copie o instalador e seu `.sha256` de `../dist/` para `assets/installers/`. Use a lista `legacy` para declarar as versões anteriores disponíveis para download. O build gera as cópias em `public/downloads/` e as inclui no site estático.
 
 ## Deploy no Coolify com Railpack
 
@@ -52,12 +52,12 @@ Selecione o repositório e a branch que contém a LP. O Railpack pode usar só e
 
 Marque `RAILPACK_NODE_VERSION=24` e `SITE_URL` com a URL HTTPS do domínio como disponíveis durante o build. O site é gerado com o instalador versionado e o checksum.
 
-O pacote 0.6.2 é uma prévia. A assinatura, a validação em Windows limpo e a verificação da licença comercial do compilador Inno continuam pendentes.
+Os pacotes disponíveis são prévias sem assinatura digital. A validação em Windows limpo e a verificação da licença comercial do compilador Inno continuam pendentes.
 
 ## Imagens e conteúdo
 
 - Logo: fonte original em `../desktop/frontend/src/assets/verman-logo.png`. Para builds isolados, `assets/verman-logo.png` guarda a exportação de 256 px feita por `go run ./tools/windowsicon -out <diretório-temporário>`.
-- Prints: `public/screenshots/`, capturados diretamente do EXE Wails 0.5.2 em perfil isolado. Veja `proveniencia.json`.
+- As imagens em `public/screenshots/` são capturas do desktop Windows, feitas em perfil isolado. A versão de cada galeria consta em `proveniencia.json`.
 - Não usam a prévia de navegador nem dados desenhados para parecerem capturas.
 - Exemplos de versões na documentação ilustram o formato; o catálogo do Verman é a referência de disponibilidade.
 - Menus, filtros, galeria e comandos para copiar usam Alpine.js. FAQ e conteúdo dos guias também funcionam sem JavaScript.

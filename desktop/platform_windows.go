@@ -12,7 +12,10 @@ import (
 	"github.com/joseluisald/verman/internal/application"
 	"github.com/joseluisald/verman/internal/shimmeta"
 	"github.com/joseluisald/verman/internal/tool"
+	"github.com/joseluisald/verman/internal/windowssetup"
 )
+
+func (a *App) WindowsComponents() []windowssetup.Component { return windowssetup.Catalog() }
 
 type SetupInfo struct {
 	Version   string          `json:"version"`

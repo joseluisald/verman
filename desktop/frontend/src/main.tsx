@@ -5,6 +5,8 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { api, preview } from "./bridge";
 import { CommandLookup, DeveloperTools, ExternalExecutableList } from "./DeveloperTools";
+import { WindowsSetup } from "./WindowsSetup";
+import { Certificates, certificateActions, certificateConfirmation } from "./Certificates";
 import type {
   Catalog,
   Language,
@@ -25,6 +27,8 @@ const nav = [
   ["operations", "Operações", "activity"],
   ["diagnostics", "Diagnóstico", "shield"],
   ["settings", "Configuração inicial", "settings"],
+  ["windows", "IIS e Visual C++", "terminal"],
+  ["certificates", "Certificados", "shield"],
 ] as const;
 type Page = (typeof nav)[number][0] | "docs";
 const paths: Record<string, React.ReactNode> = {
@@ -129,6 +133,7 @@ const phaseName: Record<string, string> = {
   download_progress: "Baixando",
   extracting: "Extraindo pacote",
   validating: "Validando runtime",
+  applying_windows: "Executando instalador do Windows",
   installed: "Instalado",
   already_installed: "Já instalado",
 };
@@ -137,6 +142,8 @@ const actionName: Record<string, string> = {
   update: "Atualizar",
   rollback: "Restaurar",
   import: "Importar ambiente",
+  windows_setup: "Instalar componentes do Windows",
+  certificate: "Gerenciar certificados",
   select: "Definir como global",
   repair: "Reparar",
   verify: "Verificar integridade",
@@ -261,7 +268,10 @@ function App() {
   async function perform(r: Request) {
     try {
       setError("");
-      await api.Start(r);
+      if (!await api.Start(r)) {
+        setConfirm(undefined);
+        return;
+      }
       setOps(await api.Operations());
       setPage("operations");
       setConfirm(undefined);
@@ -420,6 +430,8 @@ function App() {
                     operations: "Tudo o que está acontecendo.",
                     diagnostics: "Encontre o caminho certo.",
                     settings: "Pronto para começar?",
+                    windows: "IIS e Visual C++",
+                    certificates: "Certificados",
                     docs: "Documentação, sempre por perto.",
                   }[page]
                 }
@@ -433,6 +445,8 @@ function App() {
                     updates: "Compare versões, restaure um padrão anterior ou transfira seu ambiente.",
                     operations:
                       "Acompanhe downloads, validação e alterações no seu ambiente.",
+                    windows: "Prepare o servidor IIS ou instale bibliotecas para aplicações no Windows x64.",
+                    certificates: "Configure HTTPS de desenvolvimento no Windows e no IIS.",
                     diagnostics:
                       "Compare a versão selecionada com o que o terminal encontra.",
                     settings:
@@ -862,6 +876,8 @@ function App() {
               </p>
             </>
           )}
+          {page === "windows" && <WindowsSetup busy={!!running} confirm={setConfirm} />}
+          {page === "certificates" && <Certificates busy={!!running} confirm={setConfirm} />}
           {page === "updates" && (
             <DeveloperTools tools={snapshot?.tools || []} busy={!!running} confirm={setConfirm} start={perform} />
           )}
@@ -881,7 +897,7 @@ function App() {
                           max={op.total || 100}
                           value={op.total ? op.bytes : undefined}
                           aria-label={
-                            "Progresso de " + (op.request.language ? names[op.request.language] : "importação")
+                            "Progresso de " + (op.request.language ? names[op.request.language] : actionName[op.request.action])
                           }
                         />
                         <div className="progress-meta">
@@ -897,6 +913,7 @@ function App() {
                           </span>
                           <button
                             className="text-btn danger"
+                            disabled={op.phase === "applying_windows"}
                             onClick={() =>
                               api
                                 .Cancel(op.id)
@@ -918,6 +935,11 @@ function App() {
                       </p>
                     )}
                     {op.hint && <p className="footnote">{op.hint}</p>}
+                    {op.status === "succeeded" && op.request.certificate?.action === "local" && !!op.request.certificate.site_id && (
+                      <button className="button small" onClick={() => void api.OpenLocalHTTPS(op.request.certificate?.host ?? "").catch(error => setError(message(error)))}>
+                        Abrir site HTTPS
+                      </button>
+                    )}
                     {op.status === "succeeded" && op.request.global && op.request.language && op === ops[0] && (() => {
                       const runtime = snapshot?.tools.find(item => item.language === op.request.language);
                       if (!runtime?.previous || runtime.global_version !== op.request.version) return null;
@@ -1218,11 +1240,13 @@ function App() {
           </button>
         </div>
         <h2 id="confirm-title">
-          {confirm && actionName[confirm.action]}{" "}
-          {confirm?.language && names[confirm.language]} {confirm?.version}?
+          {confirm && (confirm.certificate ? certificateActions[confirm.certificate.action] : actionName[confirm.action])}{" "}
+          {confirm?.language && names[confirm.language]} {confirm?.action !== "windows_setup" && confirm?.version}?
         </h2>
         <p>
-          {confirm?.action === "uninstall"
+          {confirm?.certificate
+            ? certificateConfirmation(confirm.certificate)
+            : confirm?.action === "uninstall"
             ? "Ambientes virtuais podem depender desta instalação. A seleção global será preservada."
             : confirm?.action === "repair"
               ? "O pacote será baixado e validado novamente. A instalação anterior será preservada até a publicação da substituta."
@@ -1232,7 +1256,9 @@ function App() {
                   ? `O Verman vai preparar ${confirm.version} e substituir ${confirm.expected} como versão global. A versão atual permanece instalada para restauração.`
                   : confirm?.action === "rollback"
                     ? "A versão anterior instalada voltará a ser o padrão global."
-                : "A versão ficará disponível na lista de ferramentas instaladas."}
+                : confirm?.action === "windows_setup"
+                  ? `O Verman vai preparar ${confirm.components?.length} componente(s). O Windows pode solicitar autorização de administrador e pedir uma reinicialização.${confirm.version ? ` As extensões SQLSRV serão ativadas no PHP ${confirm.version}.` : ""}`
+                  : "A versão ficará disponível na lista de ferramentas instaladas."}
         </p>
         {confirm?.action === "install" && (
           <label className="check-label">
@@ -1262,7 +1288,7 @@ function App() {
             }
             disabled={!!running}
             onClick={() =>
-              confirm && perform({ ...confirm, global: confirm.global || makeGlobal, allow_selected: allowSelected })
+              confirm && perform({ ...confirm, global: confirm.global || (confirm.action === "install" && makeGlobal), allow_selected: allowSelected })
             }
           >
             Confirmar
@@ -1288,7 +1314,7 @@ function OperationRow({ op }: { op: Operation }) {
       </span>
       <div>
         <strong>
-          {actionName[op.request.action]} {op.request.language && names[op.request.language]}{" "}
+          {op.request.certificate ? certificateActions[op.request.certificate.action] : actionName[op.request.action]} {op.request.language && names[op.request.language]}{" "}
           <span className="mono">{op.request.version}</span>
         </strong>
         <p>

@@ -792,6 +792,204 @@ code {
   accent-color: #38784b;
   cursor: pointer;
 }
+
+.windows-setup {
+  display: grid;
+  gap: 20px;
+  padding-bottom: 8px;
+}
+
+.windows-inventory,
+.windows-panel-heading,
+.windows-setup-actions,
+.windows-setup-actions > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.windows-inventory,
+.windows-panel-heading,
+.windows-setup-actions {
+  justify-content: space-between;
+}
+
+.certificate-panel {
+  display: grid;
+  gap: 14px;
+}
+
+.certificate-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 12px;
+}
+
+.certificate-form label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.certificate-form input,
+.certificate-form select {
+  min-width: 0;
+  padding: 9px 10px;
+  background: #fff;
+  border: 1px solid #cfdad4;
+  border-radius: 8px;
+  color: inherit;
+}
+
+.certificate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.local-certificates {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.local-certificates li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  padding: 12px 14px;
+  border: 1px solid #dce3e0;
+  border-radius: 9px;
+}
+
+.windows-inventory {
+  padding: 0 4px;
+  font-size: 0.9rem;
+}
+
+.windows-panel {
+  padding: clamp(18px, 3vw, 30px);
+}
+
+.windows-panel-heading h2 {
+  margin-bottom: 4px;
+  font-size: 1.28rem;
+}
+
+.windows-components {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.windows-component {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #dce3e0;
+  border-radius: 10px;
+  background: #fbfcfc;
+  cursor: pointer;
+}
+
+.windows-component:has(input:enabled):hover,
+.windows-component.is-checked {
+  border-color: #9bbdad;
+  background: #f1f8f5;
+}
+
+.windows-component.is-installed,
+.windows-component:has(input:disabled) {
+  cursor: default;
+}
+
+.windows-component input {
+  margin: 2px 0 0;
+  width: 17px;
+  height: 17px;
+  accent-color: #24735a;
+}
+
+.windows-component-body {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.windows-component-body .footnote {
+  margin: 0;
+}
+
+.windows-component-status {
+  justify-self: start;
+  padding: 3px 8px;
+  margin-top: 3px;
+  border-radius: 7px;
+  background: #eef1f7;
+  color: #35465f;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.windows-component-status.detected {
+  background: #ddf1e7;
+  color: #1d5945;
+}
+
+.windows-panel-note,
+.windows-current {
+  padding: 14px 16px;
+  margin-top: 18px;
+  border-radius: 10px;
+  background: #f4f8f6;
+}
+
+.windows-panel-note {
+  font-size: 0.9rem;
+}
+
+.windows-current h3 {
+  margin-bottom: 5px;
+}
+
+.windows-legacy {
+  margin-top: 18px;
+  border-top: 1px solid #dce3e0;
+  padding-top: 16px;
+}
+
+.windows-legacy summary {
+  cursor: pointer;
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+
+.windows-legacy .windows-components {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 218px), 1fr));
+}
+
+.windows-setup-actions {
+  background: #fff;
+  border: 1px solid #dce3e0;
+  border-radius: 12px;
+  padding: 14px 18px;
+}
+
+@media (max-width: 680px) {
+  .windows-components,
+  .windows-legacy .windows-components {
+    grid-template-columns: 1fr;
+  }
+}
 .catalog-toolbar > .button {
   margin-left: auto;
 }
