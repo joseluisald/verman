@@ -1,8 +1,11 @@
 package windowssetup
 
 import (
+	"context"
 	"encoding/hex"
 	"net/url"
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 )
@@ -24,7 +27,7 @@ func TestPlanIISDependencies(t *testing.T) {
 
 func TestPlanRejectsInvalidSelections(t *testing.T) {
 	for _, ids := range [][]string{
-		nil, {"https://example.com/setup.msi"}, {iisID, iisID}, {"vc-2015-x86", "vc-v14-x86"},
+		nil, {"https://example.com/setup.msi"}, {iisID, iisID}, {phpManagerID, phpManagerX86ID}, {"vc-2015-x86", "vc-v14-x86"},
 	} {
 		if _, err := plan(ids); err == nil {
 			t.Errorf("seleção inválida aceita: %v", ids)
@@ -38,7 +41,7 @@ func TestPlanRejectsInvalidSelections(t *testing.T) {
 
 func TestCatalogAuthenticatesEveryDownload(t *testing.T) {
 	for _, pkg := range packages() {
-		if pkg.ID == iisID || pkg.ID == sqlsrvID {
+		if pkg.url == "" {
 			continue
 		}
 		source, err := url.Parse(pkg.url)
@@ -61,6 +64,34 @@ func TestCatalogAuthenticatesEveryDownload(t *testing.T) {
 		if err != nil || allowedDownloadURL(packageSpec{}, target) {
 			t.Fatalf("origem não oficial aceita: %s", address)
 		}
+	}
+}
+
+func TestBundledPHPManagerPackages(t *testing.T) {
+	for _, id := range []string{phpManagerID, phpManagerX86ID} {
+		t.Run(id, func(t *testing.T) {
+			items, err := plan([]string{id})
+			if err != nil || len(items) != 2 || items[0].ID != iisID || items[1].ID != id || items[1].url != "" {
+				t.Fatalf("plano do pacote local: %#v, %v", items, err)
+			}
+			pkg := items[1]
+			path := filepath.Join(t.TempDir(), pkg.filename)
+			ctx := context.Background()
+			if err := preparePackage(ctx, nil, pkg, path); err != nil {
+				t.Fatal(err)
+			}
+			file, err := os.Open(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer file.Close()
+			if err := verifyPackage(ctx, pkg, file); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+	if got := installerID(registeredInstaller{"PHP Manager 2 for IIS 2.13.0.0", "LeXtudio", "2.13.0.0", "x86"}); got != phpManagerX86ID {
+		t.Fatalf("MSI x86 detectado como %q", got)
 	}
 }
 

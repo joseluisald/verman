@@ -7,8 +7,6 @@ import (
 	"errors"
 )
 
-var errPlatform = errors.New("o gerenciamento de certificados e IIS está disponível no Windows")
-
-func Read(context.Context) (Inventory, error)         { return Inventory{}, errPlatform }
-func ReadElevated(context.Context) (Inventory, error) { return Inventory{}, errPlatform }
-func Apply(context.Context, Request) error            { return errPlatform }
+func Generate(context.Context, string, string) ([]byte, error) {
+	return nil, errors.New("a geração de PFX está disponível no Windows")
+}

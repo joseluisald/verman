@@ -8,9 +8,9 @@ O núcleo e a CLI usam Go. O desktop Windows usa Wails v2.17.1 e React/TypeScrip
 
 ## Estado atual confirmado
 
-- O desktop tem a tela **IIS e Visual C++** para habilitar IIS/FastCGI e instalar URL Rewrite, ARR, PHP Manager e redistribuíveis Visual C++ x86/x64. A detecção consulta o Registro sem elevação e exclui os componentes já atendidos da instalação. A instalação é explícita, usa os instaladores oficiais com validação e pede elevação pelo Windows. O fluxo fica em `internal/windowssetup` e é descrito em [docs/DESKTOP.md](docs/DESKTOP.md).
+- O desktop tem a tela **IIS e Visual C++** para habilitar IIS/FastCGI e instalar URL Rewrite, ARR, PHP Manager e redistribuíveis Visual C++ x86/x64. A detecção consulta o Registro sem elevação e exclui os componentes já atendidos da instalação. O PHP Manager 2.13 usa os MSIs x64 e x86 de `softwares`, verificados por SHA-256. A instalação é explícita, valida os pacotes e pede elevação pelo Windows. O fluxo fica em `internal/windowssetup` e é descrito em [docs/DESKTOP.md](docs/DESKTOP.md).
 - A mesma tela instala Web Deploy, win-acme portátil, ODBC Driver 18, SQLSRV/PDO_SQLSRV para o PHP global confirmado e ASP.NET Core Hosting Bundle para .NET 10 LTS. SQLSRV usa o lock da instalação PHP e a área mutável `conf.d`. Configurações de sites, certificados e conexões de banco são feitas separadamente.
-- O desktop oferece **Certificados** em `internal/certificates` para HTTPS local. Em uma operação confirmada, o Windows emite ou reaproveita o certificado, instala a confiança da CA local e, quando um site IIS é selecionado, configura o domínio para `127.0.0.1` no `hosts` e aplica o binding HTTPS com SNI. O PFX é opcional. Consulte [docs/DESKTOP.md](docs/DESKTOP.md).
+- O desktop oferece **Certificados** em `internal/certificates` para gerar um PFX local protegido por senha e salvar pelo diálogo nativo. Importação, confiança, arquivo hosts e binding IIS são configurados manualmente. Consulte [docs/DESKTOP.md](docs/DESKTOP.md).
 
 - `list` local, `doctor` e `which` informam executáveis externos encontrados no PATH, além de locais conhecidos de Node.js, PHP e .NET no Windows. A UI mostra os resultados em Ferramentas e Diagnóstico. A consulta não executa os candidatos nem altera as seleções. O levantamento para Linux está em [docs/LINUX.md](docs/LINUX.md).
 

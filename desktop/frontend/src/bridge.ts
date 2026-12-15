@@ -18,8 +18,6 @@ function select(language: Language, version: string) {
 }
 const operations: Operation[] = [];
 const installedWindows = new Set(["iis", "vc-2010-x86", "vc-v14-x64"]);
-let demoTrust = false;
-const demoCertificates: Awaited<ReturnType<Bridge["CertificateInventory"]>>["certificates"] = [];
 const demoExternalPHP: ExternalExecutable = { path: "D:\\PHP\\php-8.3.7\\php.exe", source: "path" };
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const demo: Bridge = {
@@ -164,21 +162,7 @@ const demo: Bridge = {
       if (op.bytes === op.total) {
         op.status = "succeeded";
         op.finished = new Date().toISOString();
-        if (request.action === "certificate" && request.certificate) {
-          const certificate = request.certificate;
-          if (certificate.action === "local" && certificate.host) {
-            demoTrust = true;
-            const host = certificate.host.toLowerCase();
-            if (!demoCertificates.some(item => item.names.includes(host))) {
-              demoCertificates.push({
-                names: [host],
-                thumbprint: Array.from(crypto.getRandomValues(new Uint8Array(20)), byte => byte.toString(16).padStart(2, "0")).join(""),
-                expires: new Date(Date.now() + 365 * 86400000).toISOString(),
-              });
-            }
-          }
-          if (certificate.action === "untrust") demoTrust = false;
-        } else if (request.action === "windows_setup") {
+        if (request.action === "windows_setup") {
           for (const component of request.components || []) installedWindows.add(component);
         } else if (request.action === "import") {
           for (const entry of request.plan?.entries || []) {
@@ -212,7 +196,7 @@ const demo: Bridge = {
   },
   async SetupInfo() {
     return {
-      version: "0.6.4 · prévia",
+      version: "0.6.5 · prévia",
       cli_path: "C:\\verman\\verman.exe",
       cli_exists: true,
       shims: Object.fromEntries(languages.map(language => [language, language !== "php"])) as Record<Language, boolean>,
@@ -224,7 +208,8 @@ const demo: Bridge = {
       { id: "iis", name: "IIS com FastCGI", group: "iis", detail: "Servidor web e console de gerenciamento", legacy: false },
       { id: "rewrite", name: "URL Rewrite 2.1", group: "iis", detail: "rewrite_amd64_en-US.msi", legacy: false },
       { id: "arr", name: "Application Request Routing 3.0", group: "iis", detail: "requestRouter_amd64.msi · requer URL Rewrite", legacy: false },
-      { id: "php-manager", name: "PHP Manager for IIS 2.12", group: "iis", detail: "PHPManagerForIIS_x64.msi · projeto arquivado", legacy: true },
+      { id: "php-manager", name: "PHP Manager for IIS 2.13 (x64)", group: "iis", detail: "Pacote local · recomendado para Windows x64", legacy: false },
+      { id: "php-manager-x86", name: "PHP Manager for IIS 2.13 (x86)", group: "iis", detail: "Pacote local · variante de 32 bits", legacy: false },
       { id: "web-deploy", name: "Web Deploy 4.0", group: "extras", detail: "Publicação e migração de sites IIS", legacy: false },
       { id: "win-acme", name: "win-acme", group: "extras", detail: "Cliente ACME portátil para certificados HTTPS", legacy: false },
       { id: "aspnet-hosting", name: "ASP.NET Core Hosting Bundle", group: "extras", detail: ".NET 10 LTS e integração com o IIS", legacy: false },
@@ -249,18 +234,8 @@ const demo: Bridge = {
       };
     });
   },
-  async CertificateInventory() {
-    return {
-      trust_installed: demoTrust,
-      certificates: demoCertificates,
-      sites: [{ id: 1, name: "Site de demonstração" }],
-    };
-  },
-  async OpenLocalHTTPS() {
-    throw Error("O site local pode ser aberto pelo aplicativo Windows.");
-  },
-  async CertificateInventoryElevated() {
-    return demo.CertificateInventory();
+  async GenerateLocalCertificate() {
+    throw Error("A geração do PFX está disponível no aplicativo Windows.");
   },
   async Documentation(topic) {
     if (topic === "FERRAMENTAS") return "# Ferramentas disponíveis\n\nPrévia com dados simulados. O aplicativo Windows usa os serviços reais.\n\n" + languages.map(language => `- **${names[language]}**: ${descriptions[language]}`).join("\n") + "\n\n```powershell\nverman list bun --available\nverman install bun latest --global\nbun --version\n```";

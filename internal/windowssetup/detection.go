@@ -35,14 +35,20 @@ func detectRegistrations(entries []registeredInstaller, v14 map[string]string, i
 func installerID(entry registeredInstaller) string {
 	name := strings.Join(strings.Fields(strings.ToLower(entry.name)), " ")
 	microsoft := strings.EqualFold(entry.publisher, "Microsoft Corporation")
+	if strings.EqualFold(entry.publisher, "LeXtudio") && strings.HasPrefix(name, "php manager 2 for iis ") {
+		switch entry.view {
+		case "x64":
+			return phpManagerID
+		case "x86":
+			return phpManagerX86ID
+		}
+	}
 	if entry.view == "x64" {
 		switch {
 		case microsoft && name == "iis url rewrite module 2":
 			return rewriteID
 		case microsoft && name == "microsoft application request routing 3.0":
 			return arrID
-		case strings.EqualFold(entry.publisher, "LeXtudio") && strings.HasPrefix(name, "php manager 2 for iis "):
-			return phpManagerID
 		case microsoft && strings.HasPrefix(name, "microsoft web deploy 4"):
 			return webDeployID
 		case microsoft && name == "microsoft odbc driver 18 for sql server":

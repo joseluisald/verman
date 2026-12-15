@@ -31,7 +31,7 @@ export function WindowsSetup({ busy, confirm }: { busy: boolean; confirm: (reque
   const pending = new Set(selected.filter(id => !installed.has(id)));
   const required = new Set<string>();
   if (pending.has("arr") && !installed.has("rewrite")) required.add("rewrite");
-  if (!installed.has("iis") && ["arr", "rewrite", "php-manager", "web-deploy", "aspnet-hosting"].some(id => pending.has(id))) {
+  if (!installed.has("iis") && ["arr", "rewrite", "php-manager", "php-manager-x86", "web-deploy", "aspnet-hosting"].some(id => pending.has(id))) {
     required.add("iis");
   }
   if (pending.has("sqlsrv") && !installed.has("odbc18")) required.add("odbc18");
@@ -40,7 +40,8 @@ export function WindowsSetup({ busy, confirm }: { busy: boolean; confirm: (reque
   const disabled = busy || loading || !!error;
 
   function toggle(id: string, checked: boolean) {
-    const alternative = id.startsWith("vc-2015-") ? id.replace("vc-2015-", "vc-v14-") :
+    const alternative = id === "php-manager" ? "php-manager-x86" : id === "php-manager-x86" ? "php-manager" :
+      id.startsWith("vc-2015-") ? id.replace("vc-2015-", "vc-v14-") :
       id.startsWith("vc-v14-") ? id.replace("vc-v14-", "vc-2015-") : "";
     setSelected(current => checked ? [...current.filter(entry => entry !== alternative), id] : current.filter(entry => entry !== id));
   }
@@ -88,7 +89,7 @@ export function WindowsSetup({ busy, confirm }: { busy: boolean; confirm: (reque
         </div>
         <button className="button small" disabled={disabled || iisPreset.every(id => installed.has(id))}
           onClick={() => setSelected(current => [...new Set([
-            ...current.filter(id => id !== "vc-2015-x64"),
+            ...current.filter(id => id !== "vc-2015-x64" && id !== "php-manager-x86"),
             ...iisPreset.filter(id => !installed.has(id)),
           ])])}>Selecionar kit IIS e PHP</button>
       </div>

@@ -36,7 +36,7 @@ const guides = [
   ['/docs/variaveis-de-ambiente/', 'settings', 'PATH e variáveis de ambiente', 'O que configurar e o que já vem pronto.'],
   ['/docs/comandos/', 'terminal', 'Comandos da CLI', 'Instalar, selecionar, executar e remover.'],
   ['/docs/diagnostico/', 'shield', 'Resolver um problema', 'Confira qual versão o terminal encontrou.'],
-  ['/docs/iis-e-certificados/', 'layers', 'Preparar IIS e HTTPS', 'Componentes do Windows, certificados e renovação.'],
+  ['/docs/iis-e-certificados/', 'layers', 'Preparar IIS e HTTPS', 'Componentes do IIS e certificados locais em PFX.'],
 ];
 const questions = [
   ['Preciso desinstalar o Node, PHP ou Python que já tenho?', 'Não. O Verman mantém as instalações externas. Para usar as versões gerenciadas, deixe a pasta de shims do Verman no início do PATH e reabra seu terminal.'],
@@ -47,7 +47,7 @@ const questions = [
   ['O que acontece se eu remover o aplicativo?', 'O desinstalador preserva seus runtimes, configurações e projetos. Remover uma versão de ferramenta é uma operação separada dentro do Verman.'],
 ];
 ---
-<Base home description="Gerencie versões de Node.js, PHP e Python no Windows x64. Prepare o IIS, instale dependências e configure certificados HTTPS pelo Verman Desktop.">
+<Base home description="Gerencie versões de Node.js, PHP e Python no Windows x64. Prepare o IIS, instale dependências e gere certificados HTTPS locais em PFX pelo Verman Desktop.">
   <main id="conteudo" class="home">
     <section class="home-hero home-dark" aria-labelledby="hero-title">
       <div class="container hero-grid">
@@ -156,7 +156,7 @@ const questions = [
           <article class="server-card">
             <Icon name="layers" size={24} />
             <h3>IIS e Visual C++</h3>
-            <p>Habilite IIS e FastCGI e instale URL Rewrite, ARR e PHP Manager. Escolha os redistribuíveis Visual C++ x86 e x64, de 2005 ao v14 atual para Visual Studio 2022 e 2026. O desktop detecta o que já está instalado.</p>
+            <p>Habilite IIS e FastCGI e instale URL Rewrite, ARR e PHP Manager for IIS 2.13. O kit usa o pacote x64 incluso, e a edição x86 está disponível para seleção individual. Escolha os redistribuíveis Visual C++ x86 e x64, de 2005 ao v14 atual para Visual Studio 2022 e 2026. O desktop detecta o que já está instalado.</p>
             <ul>
               <li>Web Deploy e ASP.NET Core Hosting Bundle para .NET 10 LTS</li>
               <li>ODBC Driver 18, SQLSRV e PDO_SQLSRV para PHP 8.3 a 8.6</li>
@@ -166,17 +166,13 @@ const questions = [
           </article>
           <article class="server-card">
             <Icon name="shield" size={24} />
-            <h3>HTTPS local em uma operação</h3>
-            <p>Informe o domínio de desenvolvimento e escolha o site do IIS. O Verman prepara o certificado, a confiança no Windows e o HTTPS local.</p>
-            <ul>
-              <li>Domínio apontado para <code>127.0.0.1</code> no arquivo <code>hosts</code></li>
-              <li>Binding HTTPS na porta 443 e botão para abrir o site</li>
-              <li>Exportação PFX com senha quando necessário</li>
-            </ul>
-            <a class="home-link" href="/docs/iis-e-certificados/#configure-o-https">Configurar HTTPS</a>
+            <h3>Certificados HTTPS locais</h3>
+            <p>Informe o domínio de desenvolvimento e escolha uma senha. O Verman gera um PFX com chave privada e abre o diálogo para você escolher onde salvar.</p>
+            <p>Quando for usar o certificado, importe o arquivo e configure o <code>hosts</code> e o binding HTTPS no IIS.</p>
+            <a class="home-link" href="/docs/iis-e-certificados/#configure-o-https">Gerar o PFX e configurar HTTPS</a>
           </article>
         </div>
-        <p class="server-note">A instalação de componentes e alterações no IIS exigem autorização do Windows. Os fluxos elevados ainda aguardam validação de ponta a ponta em Windows limpo.</p>
+        <p class="server-note">A instalação de componentes do IIS pode exigir autorização do Windows. A validação de ponta a ponta em Windows limpo continua pendente.</p>
       </div>
     </section>
 

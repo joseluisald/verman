@@ -66,21 +66,6 @@ export type Request = {
   offline?: boolean;
   plan?: ImportPlan;
   components?: string[];
-  certificate?: CertificateRequest;
-};
-export type CertificateRequest = {
-  action: "local" | "export" | "untrust";
-  host?: string;
-  site_id?: number;
-  thumbprint?: string;
-};
-export type CertificateInventory = {
-  certificates: {
-    names: string[]; thumbprint: string; expires: string;
-  }[];
-  sites: { id: number; name: string }[];
-  iis_status?: string;
-  trust_installed: boolean;
 };
 export type WindowsComponent = {
   id: string;
@@ -158,9 +143,7 @@ export type Bridge = {
   Cancel(id: string): Promise<void>;
   SetupInfo(): Promise<Setup>;
   WindowsComponents(): Promise<WindowsComponent[]>;
-  CertificateInventory(): Promise<CertificateInventory>;
-  CertificateInventoryElevated(): Promise<CertificateInventory>;
-  OpenLocalHTTPS(host: string): Promise<void>;
+  GenerateLocalCertificate(host: string, password: string): Promise<string>;
   Documentation(topic: string): Promise<string>;
   OpenTerminal(): Promise<void>;
 };

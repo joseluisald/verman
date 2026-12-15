@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/joseluisald/verman/internal/application"
-	"github.com/joseluisald/verman/internal/certificates"
 	"github.com/joseluisald/verman/internal/config"
 	"github.com/joseluisald/verman/internal/fault"
 	"github.com/joseluisald/verman/internal/installer"
@@ -55,7 +54,6 @@ type Request struct {
 	Offline       bool                    `json:"offline,omitempty"`
 	Plan          *application.ImportPlan `json:"plan,omitempty"`
 	Components    []string                `json:"components,omitempty"`
-	Certificate   *certificates.Request   `json:"certificate,omitempty"`
 }
 type Operation struct {
 	ID        string     `json:"id"`
@@ -151,13 +149,6 @@ func (s *Service) Catalog(language string, history, refresh, offline bool) (Cata
 	return catalog, nil
 }
 func validateRequest(r Request) error {
-	if r.Action == "certificate" {
-		if r.Certificate == nil {
-			return fault.Usage("informe a operação de certificado")
-		}
-		_, err := certificates.Normalize(*r.Certificate)
-		return err
-	}
 	if r.Action == "windows_setup" {
 		if r.Offline {
 			return fault.Usage("a configuração do Windows pode precisar baixar componentes")
@@ -293,13 +284,6 @@ func execute(ctx context.Context, r Request, sink installer.EventSink) error {
 		ctx = installer.WithOffline(ctx)
 	}
 	switch r.Action {
-	case "certificate":
-		if sink != nil {
-			if err := sink(installer.Event{Kind: windowssetup.EventApplying, Message: "Acompanhe a operação na janela elevada do Windows."}); err != nil {
-				return err
-			}
-		}
-		return certificates.Apply(ctx, *r.Certificate)
 	case "windows_setup":
 		return windowssetup.Install(ctx, r.Components, r.Version, sink)
 	case "update":

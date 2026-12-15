@@ -8,13 +8,13 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
-	"net"
-	"sync"
-	"time"
+	"path/filepath"
+	"strings"
 
 	"github.com/joseluisald/verman/internal/application"
 	"github.com/joseluisald/verman/internal/certificates"
 	"github.com/joseluisald/verman/internal/desktop"
+	"github.com/joseluisald/verman/internal/durable"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
@@ -27,10 +27,8 @@ var assets embed.FS
 var Version = "dev"
 
 type App struct {
-	ctx        context.Context
-	service    *desktop.Service
-	iisSitesMu sync.RWMutex
-	iisSites   []certificates.Site
+	ctx     context.Context
+	service *desktop.Service
 }
 
 func (a *App) startup(ctx context.Context)         { a.ctx = ctx; a.service = desktop.New(ctx) }
@@ -38,58 +36,41 @@ func (a *App) Snapshot() (desktop.Snapshot, error) { return a.service.Snapshot()
 func (a *App) Catalog(lang string, history, refresh, offline bool) (desktop.Catalog, error) {
 	return a.service.Catalog(lang, history, refresh, offline)
 }
-func (a *App) Start(request desktop.Request) (string, error) {
-	if request.Action == "certificate" && request.Certificate != nil {
-		action := request.Certificate
-		if action.Action == "export" {
-			filter := []wruntime.FileFilter{{DisplayName: "Certificado PKCS#12 (*.pfx, *.p12)", Pattern: "*.pfx;*.p12"}}
-			path, err := wruntime.SaveFileDialog(a.ctx, wruntime.SaveDialogOptions{Title: "Exportar certificado local", DefaultFilename: "certificado-local.pfx", Filters: filter})
-			if err != nil || path == "" {
-				return "", err
-			}
-			action.File = path
-		}
+func (a *App) Start(request desktop.Request) (string, error) { return a.service.Start(request) }
+
+func (a *App) GenerateLocalCertificate(host, password string) (string, error) {
+	host, err := certificates.NormalizeHost(host)
+	if err != nil {
+		return "", err
 	}
-	return a.service.Start(request)
+	pfx, err := certificates.Generate(a.ctx, host, password)
+	if err != nil {
+		return "", err
+	}
+	defer clear(pfx)
+	filename := host + ".pfx"
+	if !filepath.IsLocal(filename) || len(filename) > 255 {
+		filename = "certificado-local.pfx"
+	}
+	path, err := wruntime.SaveFileDialog(a.ctx, wruntime.SaveDialogOptions{
+		Title:           "Salvar certificado local",
+		DefaultFilename: filename,
+		Filters:         []wruntime.FileFilter{{DisplayName: "Certificado PKCS#12 (*.pfx, *.p12)", Pattern: "*.pfx;*.p12"}},
+	})
+	if err != nil || path == "" {
+		return "", err
+	}
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".pfx", ".p12":
+	default:
+		return "", fmt.Errorf("salve o certificado com a extensão .pfx ou .p12")
+	}
+	if err := durable.WriteExport(a.ctx, path, pfx, 0600); err != nil {
+		return "", fmt.Errorf("salvar certificado: %w", err)
+	}
+	return path, nil
 }
 
-func (a *App) CertificateInventory() (certificates.Inventory, error) {
-	inventory, err := certificates.Read(a.ctx)
-	if err == nil && inventory.IISStatus != "" {
-		a.iisSitesMu.RLock()
-		inventory.Sites = a.iisSites
-		a.iisSitesMu.RUnlock()
-	}
-	return inventory, err
-}
-func (a *App) CertificateInventoryElevated() (certificates.Inventory, error) {
-	inventory, err := certificates.ReadElevated(a.ctx)
-	if err == nil && inventory.IISStatus == "" {
-		a.iisSitesMu.Lock()
-		a.iisSites = inventory.Sites
-		a.iisSitesMu.Unlock()
-	}
-	return inventory, err
-}
-func (a *App) OpenLocalHTTPS(host string) error {
-	request, err := certificates.Normalize(certificates.Request{Action: "local", Host: host})
-	if err != nil {
-		return err
-	}
-	ctx, cancel := context.WithTimeout(a.ctx, 3*time.Second)
-	defer cancel()
-	addresses, err := net.DefaultResolver.LookupIPAddr(ctx, request.Host)
-	if err != nil || len(addresses) == 0 {
-		return fmt.Errorf("não foi possível resolver %s no Windows", request.Host)
-	}
-	for _, address := range addresses {
-		if !address.IP.IsLoopback() {
-			return fmt.Errorf("%s não aponta exclusivamente para este computador", request.Host)
-		}
-	}
-	wruntime.BrowserOpenURL(a.ctx, "https://"+request.Host+"/")
-	return nil
-}
 func (a *App) Operations() []desktop.Operation { return a.service.Operations() }
 func (a *App) Cancel(id string) error          { return a.service.Cancel(id) }
 func (a *App) Updates(offline bool) ([]application.UpdateStatus, error) {

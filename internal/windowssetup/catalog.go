@@ -10,16 +10,17 @@ import (
 )
 
 const (
-	iisID        = "iis"
-	rewriteID    = "rewrite"
-	arrID        = "arr"
-	phpManagerID = "php-manager"
-	webDeployID  = "web-deploy"
-	winACMEID    = "win-acme"
-	hostingID    = "aspnet-hosting"
-	odbcID       = "odbc18"
-	sqlsrvID     = "sqlsrv"
-	msDownload   = "https://download.microsoft.com/download/"
+	iisID           = "iis"
+	rewriteID       = "rewrite"
+	arrID           = "arr"
+	phpManagerID    = "php-manager"
+	phpManagerX86ID = "php-manager-x86"
+	webDeployID     = "web-deploy"
+	winACMEID       = "win-acme"
+	hostingID       = "aspnet-hosting"
+	odbcID          = "odbc18"
+	sqlsrvID        = "sqlsrv"
+	msDownload      = "https://download.microsoft.com/download/"
 )
 
 type Component struct {
@@ -52,7 +53,8 @@ func packages() []packageSpec {
 		{Component{ID: iisID, Name: "IIS com FastCGI", Group: "iis", Detail: "Servidor web e console de gerenciamento"}, "", "", nil},
 		{Component{ID: rewriteID, Name: "URL Rewrite 2.1", Group: "iis", Detail: "Regras de URL e redirecionamentos"}, msDownload + "1/2/8/128E2E22-C1B9-44A4-BE2A-5859ED1D4592/rewrite_amd64_en-US.msi", "rewrite_amd64_en-US.msi", nil},
 		{Component{ID: arrID, Name: "Application Request Routing 3.0", Group: "iis", Detail: "Proxy reverso · requer URL Rewrite"}, "https://go.microsoft.com/fwlink/?LinkID=615136", "requestRouter_amd64.msi", nil},
-		{Component{ID: phpManagerID, Name: "PHP Manager for IIS 2.12", Group: "iis", Detail: "Projeto arquivado · suporte limitado a PHP 8", Legacy: true}, "https://github.com/phpmanager/phpmanager/releases/download/v2.12/PHPManagerForIIS_x64.msi", "PHPManagerForIIS_x64.msi", nil},
+		{Component{ID: phpManagerID, Name: "PHP Manager for IIS 2.13 (x64)", Group: "iis", Detail: "Pacote local · recomendado para Windows x64"}, "", "PHPManagerForIIS_x64.msi", nil},
+		{Component{ID: phpManagerX86ID, Name: "PHP Manager for IIS 2.13 (x86)", Group: "iis", Detail: "Pacote local · variante de 32 bits"}, "", "PHPManagerForIIS_x86.msi", nil},
 		{Component{ID: odbcID, Name: "Microsoft ODBC Driver 18", Group: "extras", Detail: "Drivers x64 e x86 para SQL Server e Azure SQL"}, msDownload + "d624e1c6-293b-4d6f-91b8-6e515a5d6a77/amd64/1033/msodbcsql.msi", "msodbcsql18.msi", nil},
 		{Component{ID: sqlsrvID, Name: "SQLSRV e PDO_SQLSRV", Group: "extras", Detail: "Extensões para o PHP NTS x64 selecionado no Verman"}, "", "", nil},
 		{Component{ID: webDeployID, Name: "Web Deploy 4.0", Group: "extras", Detail: "Publicação e migração de sites IIS"}, msDownload + "webdeploy_amd64_pt-BR.msi", "webdeploy_amd64_pt-BR.msi", nil},
@@ -133,10 +135,13 @@ func installationPlan(ids []string, installed map[string]Installation) ([]packag
 			return nil, fmt.Errorf("selecione Visual C++ 2015 ou v14 atual para %s", arch)
 		}
 	}
+	if wanted[phpManagerID] && wanted[phpManagerX86ID] {
+		return nil, fmt.Errorf("selecione uma arquitetura do PHP Manager for IIS")
+	}
 	if wanted[arrID] {
 		wanted[rewriteID] = true
 	}
-	if wanted[rewriteID] || wanted[phpManagerID] || wanted[webDeployID] || wanted[hostingID] {
+	if wanted[rewriteID] || wanted[phpManagerID] || wanted[phpManagerX86ID] || wanted[webDeployID] || wanted[hostingID] {
 		wanted[iisID] = true
 	}
 	if wanted[sqlsrvID] {
