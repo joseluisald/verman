@@ -7,6 +7,7 @@ import (
 )
 
 var exactVersion = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
+var mysqlRevision = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.[1-9][0-9]*$`)
 
 // Languages retorna uma cópia da lista de linguagens conhecidas, em ordem estável.
 func Languages() []string {
@@ -32,6 +33,12 @@ func Validate(language, version string) error {
 		return err
 	}
 	if !exactVersion.MatchString(version) {
+		if language == "mysql" {
+			if mysqlRevision.MatchString(version) {
+				return nil
+			}
+			return fault.Usage("versão %q inválida: informe X.Y.Z ou X.Y.Z.R", version)
+		}
 		return fault.Usage("versão %q inválida: informe uma versão exata no formato X.Y.Z", version)
 	}
 	return nil

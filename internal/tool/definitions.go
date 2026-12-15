@@ -14,6 +14,7 @@ func Definitions() []Definition {
 		{"node", "Node.js", "runtime", "JavaScript com npm e npx.", []string{"node", "npm", "npx"}, ""},
 		{"php", "PHP", "runtime", "Interpretador PHP NTS x64.", []string{"php"}, ""},
 		{"python", "Python", "runtime", "CPython com pip e venv.", []string{"python", "pip"}, ""},
+		{"mysql", "MySQL", "database", "MySQL Community Server portátil com cliente e utilitário de backup.", []string{"mysql", "mysqld", "mysqldump", "mysqladmin"}, ""},
 		{"bun", "Bun", "runtime", "Runtime JavaScript e gerenciador de pacotes.", []string{"bun", "bunx"}, ""},
 		{"go", "Go", "toolchain", "Compilador Go e gofmt.", []string{"go", "gofmt"}, ""},
 		{"dotnet", ".NET", "toolchain", "SDK .NET com o runtime correspondente.", []string{"dotnet"}, ""},

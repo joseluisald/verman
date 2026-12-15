@@ -1,5 +1,5 @@
 #ifndef ProductVersion
-  #define ProductVersion "0.6.5"
+  #define ProductVersion "0.6.6"
 #endif
 #ifndef PayloadDir
   #error Informe /DPayloadDir com a pasta preparada pelo build-windows.ps1
@@ -66,6 +66,7 @@ Root: HKCU; Subkey: "Software\Verman"; ValueType: string; ValueName: "InstallDir
 Root: HKCU; Subkey: "Software\Verman"; ValueType: string; ValueName: "Version"; ValueData: "{#ProductVersion}"; Flags: uninsdeletevalue
 
 [Run]
+Filename: "{app}\verman-desktop.exe"; WorkingDir: "{app}"; Flags: nowait skipifnotsilent; Check: RelaunchAfterUpdate
 Filename: "{app}\verman-desktop.exe"; Description: "Abrir Verman"; Flags: nowait postinstall skipifsilent runasoriginaluser; Check: HasWebView
 Filename: "{app}\docs\PRIMEIROS_PASSOS.html"; Description: "Abrir guia de configuração inicial"; Flags: shellexec postinstall skipifsilent runasoriginaluser
 Filename: "{app}\docs\index.html"; Description: "Abrir documentação offline"; Flags: shellexec postinstall skipifsilent runasoriginaluser unchecked
@@ -75,6 +76,18 @@ Filename: "https://developer.microsoft.com/microsoft-edge/webview2/"; Descriptio
 var GuideButton, DocsButton: TNewButton;
     PrereqLabel: TNewStaticText;
     PathConfigured: Boolean;
+
+function OpenProcess(Access: Cardinal; Inherit: Boolean; ProcessId: Cardinal): THandle;
+  external 'OpenProcess@kernel32.dll stdcall';
+function WaitForSingleObject(Handle: THandle; Milliseconds: Cardinal): Cardinal;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(Handle: THandle): Boolean;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+function IsAppUpdate: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:VERMANFROM|}') <> '');
+end;
 
 function DefaultInstallDir(Param: String): String;
 var PreviousDir: String;
@@ -95,6 +108,11 @@ end;
 function MissingWebView: Boolean;
 begin
   Result := not HasWebView;
+end;
+
+function RelaunchAfterUpdate: Boolean;
+begin
+  Result := IsAppUpdate and HasWebView;
 end;
 
 function ManagedPath: Boolean;
@@ -151,9 +169,31 @@ begin
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
-var LegacyDir: String;
+var LegacyDir, CurrentDir, CurrentVersion: String;
+    DesktopProcess: THandle;
+    DesktopPID: Integer;
 begin
   Result := '';
+  if IsAppUpdate then begin
+    if not RegQueryStringValue(HKCU, 'Software\Verman', 'InstallDir', CurrentDir) or
+      not RegQueryStringValue(HKCU, 'Software\Verman', 'Version', CurrentVersion) or
+      (CurrentVersion <> ExpandConstant('{param:VERMANFROM|}')) or
+      (CompareText(AddBackslash(CurrentDir), AddBackslash(WizardDirValue)) <> 0) or
+      not FileExists(AddBackslash(CurrentDir) + '.verman-app') then begin
+      Result := 'A instalação original do Verman mudou. Abra o Verman e consulte a atualização novamente.';
+      Exit;
+    end;
+    DesktopPID := StrToIntDef(ExpandConstant('{param:VERMANPID|}'), 0);
+    if DesktopPID > 0 then begin
+      DesktopProcess := OpenProcess($00100000, False, DesktopPID);
+      if DesktopProcess <> 0 then begin
+        if WaitForSingleObject(DesktopProcess, 15000) <> 0 then
+          Result := 'Feche o Verman antes de instalar a atualização.';
+        CloseHandle(DesktopProcess);
+        if Result <> '' then Exit;
+      end;
+    end;
+  end;
   if RegQueryStringValue(HKLM64, 'Software\Verman', 'InstallDir', LegacyDir) and
     FileExists(AddBackslash(LegacyDir) + 'verman.exe') then begin
     Log('Instalação anterior para todos os usuários em: ' + LegacyDir);
@@ -169,7 +209,7 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var ExitCode: Integer;
 begin
-  if (CurStep = ssPostInstall) and WizardIsTaskSelected('path') then begin
+  if (CurStep = ssPostInstall) and not IsAppUpdate and WizardIsTaskSelected('path') then begin
     if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
       ExpandConstant('-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{app}\scripts\setup-path.ps1" -Scope User -AllowMachinePathConflicts -VermanExecutable "{app}\verman.exe" -BinDir "{app}\bin"'),
       '', SW_HIDE, ewWaitUntilTerminated, ExitCode) and (ExitCode = 0) then begin

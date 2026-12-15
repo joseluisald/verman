@@ -1,4 +1,4 @@
-export type Language = "node" | "php" | "python" | "bun" | "go" | "dotnet" | "deno" | "git" | "rust" | "composer" | "yarn" | "pnpm" | "vcpkg" | "chocolatey";
+export type Language = "node" | "php" | "python" | "mysql" | "bun" | "go" | "dotnet" | "deno" | "git" | "rust" | "composer" | "yarn" | "pnpm" | "vcpkg" | "chocolatey";
 export type Runtime = {
   language: Language;
   installed: string[];
@@ -128,6 +128,8 @@ export type Setup = {
 };
 export type Bridge = {
   Snapshot(): Promise<Snapshot>;
+  CheckAppUpdate(): Promise<{ version: string } | null>;
+  InstallAppUpdate(version: string): Promise<void>;
   Updates(offline: boolean): Promise<UpdateStatus[]>;
   Which(command: string): Promise<CommandResolution>;
   ExportEnvironment(): Promise<boolean>;

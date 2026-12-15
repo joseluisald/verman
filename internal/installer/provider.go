@@ -52,6 +52,8 @@ func providerFor(language string) (Provider, error) {
 	switch language {
 	case "node":
 		return &nodeProvider{baseURL: "https://nodejs.org/dist", client: officialClient()}, nil
+	case "mysql":
+		return mysqlProvider{}, nil
 	case "php":
 		return &phpProvider{baseURL: "https://downloads.php.net/~windows/releases", client: clientFor("php")}, nil
 	case "python":
@@ -84,6 +86,9 @@ func clientFor(language string) *http.Client {
 	switch language {
 	case "node":
 		hosts["nodejs.org"] = true
+	case "mysql":
+		hosts["cdn.mysql.com"] = true
+		hosts["downloads.mysql.com"] = true
 	case "php":
 		hosts["windows.php.net"] = true
 		hosts["downloads.php.net"] = true

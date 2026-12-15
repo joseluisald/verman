@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -129,6 +130,23 @@ func prepareTool(ctx context.Context, root string, a Artifact) error {
 		if _, err := executablePath(root, relative); err != nil {
 			return err
 		}
+	}
+	if a.Language == "mysql" {
+		definition, _ := tool.Lookup(a.Language)
+		base := strings.Join(strings.SplitN(a.Version, ".", 4)[:3], ".")
+		for _, command := range definition.Commands {
+			binary := filepath.Join(root, filepath.FromSlash(a.Executables[command]))
+			result, err := nativeCheck(ctx, root, binary, []string{"--no-defaults", "--version"}, env, 30*time.Second)
+			if err != nil {
+				return err
+			}
+			fields := strings.Fields(result)
+			// Os executáveis do Oracle podem omitir a revisão, fixada pelo hash do ZIP.
+			if !slices.Contains(fields, a.Version) && !slices.Contains(fields, base) {
+				return fmt.Errorf("%s retornou %q; esperado %s", command, result, a.Version)
+			}
+		}
+		return nil
 	}
 	binary := filepath.Join(root, filepath.FromSlash(a.Executables[a.Language]))
 	args := []string{"--version"}

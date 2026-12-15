@@ -109,6 +109,27 @@ func uninstallAt(ctx context.Context, installRoot, language, version string, all
 			}
 		}
 	}
+	if language == "mysql" {
+		for _, name := range mutableRoots(language) {
+			info, err := parent.Lstat(filepath.Join(version, name))
+			if os.IsNotExist(err) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			if name == "data" && info.IsDir() {
+				entries, err := fs.ReadDir(parent.FS(), version+"/data")
+				if err != nil {
+					return err
+				}
+				if len(entries) == 0 {
+					continue
+				}
+			}
+			return fmt.Errorf("MySQL contém dados ou configuração em %s; mova-os para fora da instalação antes de remover esta versão", name)
+		}
+	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}

@@ -10,6 +10,7 @@ import (
 	"log"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/joseluisald/verman/internal/application"
 	"github.com/joseluisald/verman/internal/certificates"
@@ -27,16 +28,29 @@ var assets embed.FS
 var Version = "dev"
 
 type App struct {
-	ctx     context.Context
-	service *desktop.Service
+	ctx            context.Context
+	service        *desktop.Service
+	updateMu       sync.Mutex
+	updating       bool
+	updateLaunched bool
 }
 
-func (a *App) startup(ctx context.Context)         { a.ctx = ctx; a.service = desktop.New(ctx) }
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+	a.service = desktop.New(ctx)
+}
 func (a *App) Snapshot() (desktop.Snapshot, error) { return a.service.Snapshot() }
 func (a *App) Catalog(lang string, history, refresh, offline bool) (desktop.Catalog, error) {
 	return a.service.Catalog(lang, history, refresh, offline)
 }
-func (a *App) Start(request desktop.Request) (string, error) { return a.service.Start(request) }
+func (a *App) Start(request desktop.Request) (string, error) {
+	a.updateMu.Lock()
+	defer a.updateMu.Unlock()
+	if a.updating || a.updateLaunched {
+		return "", fmt.Errorf("aguarde a atualização do Verman")
+	}
+	return a.service.Start(request)
+}
 
 func (a *App) GenerateLocalCertificate(host, password string) (string, error) {
 	host, err := certificates.NormalizeHost(host)
@@ -119,7 +133,10 @@ func main() {
 		AssetServer:      &assetserver.Options{Assets: files}, OnStartup: app.startup,
 		OnShutdown: func(context.Context) { app.service.Close() },
 		OnBeforeClose: func(ctx context.Context) bool {
-			if app.service.Busy() {
+			app.updateMu.Lock()
+			busy := app.updating || app.service.Busy()
+			app.updateMu.Unlock()
+			if busy {
 				wruntime.MessageDialog(ctx, wruntime.MessageDialogOptions{Type: wruntime.InfoDialog, Title: "Operação em andamento", Message: "Cancele ou aguarde a operação antes de fechar o Verman."})
 				return true
 			}

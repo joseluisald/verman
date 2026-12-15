@@ -67,7 +67,7 @@ func ListInstalled(language string) ([]string, error) {
 // Comparar comprimento antes do texto evita overflow em versões muito grandes.
 func versionGreater(a, b string) bool {
 	left, right := strings.Split(a, "."), strings.Split(b, ".")
-	for i := range left {
+	for i := range min(len(left), len(right)) {
 		if len(left[i]) != len(right[i]) {
 			return len(left[i]) > len(right[i])
 		}
@@ -75,7 +75,7 @@ func versionGreater(a, b string) bool {
 			return left[i] > right[i]
 		}
 	}
-	return false
+	return len(left) > len(right)
 }
 
 // IsNewer compara versões exatas, sem converter os componentes em inteiros.

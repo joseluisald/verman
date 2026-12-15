@@ -42,6 +42,11 @@ func describeAt(a Artifact, now time.Time) DistributionInfo {
 		return info
 	}
 	switch a.Language {
+	case "mysql":
+		info.Provider = "Oracle MySQL Community Server"
+		info.PolicySource = (mysqlProvider{}).Source()
+		info.PolicyReviewed = "2026-12-15"
+		info.Trust = "pinned_sha256_after_publisher_pgp"
 	case "node":
 		info.Provider = "Node.js oficial"
 		info.PolicySource = "https://github.com/nodejs/Release/blob/main/schedule.json"

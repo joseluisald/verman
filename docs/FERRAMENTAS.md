@@ -16,6 +16,7 @@ Troque `bun` pelo nome abaixo. `install --global` baixa se necessário e define 
 | node | node, npm, npx | Aceita `latest` e `lts`. |
 | php | php | PHP NTS; pode exigir Visual C++ Redistributable x64. |
 | python | python, pip | Inclui venv; prefira `python -m pip`. |
+| mysql | mysql, mysqld, mysqldump, mysqladmin | MySQL Community Server 8.4 LTS portátil. |
 | bun | bun, bunx | Distribuição baseline x64. |
 | go | go, gofmt | Usa a toolchain selecionada (`GOTOOLCHAIN=local`). |
 | dotnet | dotnet | SDK .NET 5 ou posterior, com o runtime correspondente. |
@@ -27,6 +28,18 @@ Troque `bun` pelo nome abaixo. `install --global` baixa se necessário e define 
 | pnpm | pnpm | Executável nativo; os projetos podem precisar de Node. |
 | vcpkg | vcpkg | Ferramenta e bundle oficiais; builds exigem Git/CMake/compiladores. |
 | chocolatey | choco, chocolatey | CLI portátil isolada; não importa o Chocolatey existente. |
+
+## MySQL
+
+```powershell
+verman list mysql --available
+verman install mysql latest --global
+mysql --version
+```
+
+O catálogo inclui o ZIP Windows x64 verificado da Oracle. Inicialize o banco e configure credenciais e serviços separadamente. Mantenha o diretório de dados fora da pasta gerenciada pelo Verman. O Verman recusa remover uma instalação com dados MySQL ou com `my.ini`/`my.cnf` na raiz.
+
+Logo oficial disponibilizado pela [Oracle](https://www.mysql.com/about/legal/logos.html). Instruções de configuração no [manual MySQL para Windows](https://dev.mysql.com/doc/refman/8.4/en/windows-installation.html).
 
 ## SDK .NET
 

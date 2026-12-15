@@ -4,7 +4,7 @@ export const preview = !window.go?.main?.App;
 const installed: Record<Language, string[]> = {
   node: ["22.12.0", "22.11.0"],
   php: ["8.5.12"],
-  python: ["3.14.10"], bun: [], go: [], dotnet: [], deno: [], git: [], rust: [], composer: [], yarn: [], pnpm: [], vcpkg: [], chocolatey: [],
+  python: ["3.14.10"], mysql: [], bun: [], go: [], dotnet: [], deno: [], git: [], rust: [], composer: [], yarn: [], pnpm: [], vcpkg: [], chocolatey: [],
 };
 const global: Partial<Record<Language, string>> = {
   node: "22.11.0",
@@ -21,6 +21,8 @@ const installedWindows = new Set(["iis", "vc-2010-x86", "vc-v14-x64"]);
 const demoExternalPHP: ExternalExecutable = { path: "D:\\PHP\\php-8.3.7\\php.exe", source: "path" };
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const demo: Bridge = {
+  async CheckAppUpdate() { return null; },
+  async InstallAppUpdate() { throw Error("O atualizador está disponível no aplicativo Windows."); },
   async Snapshot() {
     return {
       tools: (Object.keys(installed) as Language[]).map((language) => ({
@@ -108,7 +110,7 @@ const demo: Bridge = {
     const samples: Record<Language, string[]> = {
       node: ["24.0.0", "22.12.0", "22.11.0"],
       php: ["8.5.12", "8.4.27", "8.3.1"],
-      python: ["3.15.2", "3.14.10", "3.15.1"], bun: ["1.4.4"], go: ["1.27.4"], dotnet: ["10.0.404", "8.0.428"], deno: ["2.9.8"], git: ["2.56.1"], rust: ["1.92.0"], composer: ["2.11.2"], yarn: ["4.18.1"], pnpm: ["12.21.0"], vcpkg: ["2026.10.29"], chocolatey: ["2.7.5"],
+      python: ["3.15.2", "3.14.10", "3.15.1"], mysql: ["8.4.13.1"], bun: ["1.4.4"], go: ["1.27.4"], dotnet: ["10.0.404", "8.0.428"], deno: ["2.9.8"], git: ["2.56.1"], rust: ["1.92.0"], composer: ["2.11.2"], yarn: ["4.18.1"], pnpm: ["12.21.0"], vcpkg: ["2026.10.29"], chocolatey: ["2.7.5"],
     };
     return {
       language,
@@ -196,7 +198,7 @@ const demo: Bridge = {
   },
   async SetupInfo() {
     return {
-      version: "0.6.5 · prévia",
+      version: "0.6.6 · prévia",
       cli_path: "C:\\verman\\verman.exe",
       cli_exists: true,
       shims: Object.fromEntries(languages.map(language => [language, language !== "php"])) as Record<Language, boolean>,

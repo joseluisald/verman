@@ -15,6 +15,8 @@ var pipLauncher = regexp.MustCompile(`(?i)^scripts/pip([0-9]+(\.[0-9]+)?)?\.(exe
 
 func mutableRoots(language string) []string {
 	switch language {
+	case "mysql":
+		return []string{"data", "my.ini", "my.cnf"}
 	case "rust":
 		return []string{"cargo/bin", "cargo/registry", "cargo/git", "cargo/.global-cache", "cargo/.crates.toml", "cargo/.crates2.json", "cargo/config.toml"}
 	case "vcpkg":

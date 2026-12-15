@@ -166,6 +166,10 @@ function App() {
     [offline, setOffline] = useState(false),
     [filter, setFilter] = useState("");
   const [makeGlobal, setMakeGlobal] = useState(false);
+  const [appRelease, setAppRelease] = useState<{ version: string } | null>();
+  const [appCheckBusy, setAppCheckBusy] = useState(!preview);
+  const [appInstalling, setAppInstalling] = useState(false);
+  const [appUpdateError, setAppUpdateError] = useState("");
   const [confirm, setConfirm] = useState<Request>(),
     [allowSelected, setAllowSelected] = useState(false),
     [docTopic, setDocTopic] = useState("PRIMEIROS_PASSOS"),
@@ -198,8 +202,32 @@ function App() {
       if (counter === snapshotCounter.current) setLoading(false);
     }
   }
+  async function checkAppUpdate() {
+    setAppCheckBusy(true);
+    setAppUpdateError("");
+    setAppRelease(undefined);
+    try {
+      setAppRelease(await api.CheckAppUpdate());
+    } catch (e) {
+      setAppUpdateError(message(e));
+    } finally {
+      setAppCheckBusy(false);
+    }
+  }
+  async function installAppUpdate(version: string) {
+    setAppInstalling(true);
+    setAppUpdateError("");
+    try {
+      await api.InstallAppUpdate(version);
+    } catch (e) {
+      setAppUpdateError(message(e));
+    } finally {
+      setAppInstalling(false);
+    }
+  }
   useEffect(() => {
     void refresh();
+    if (!preview) void checkAppUpdate();
   }, []);
   useEffect(() => {
     const timer = setInterval(() => {
@@ -355,6 +383,7 @@ function App() {
               {id === "diagnostics" && issues > 0 && (
                 <span className="nav-count">{issues}</span>
               )}
+              {id === "updates" && appRelease && <span className="nav-count" aria-label="Nova versão do Verman">1</span>}
             </button>
           ))}
         </nav>
@@ -878,7 +907,32 @@ function App() {
           {page === "windows" && <WindowsSetup busy={!!running} confirm={setConfirm} />}
           {page === "certificates" && <Certificates />}
           {page === "updates" && (
-            <DeveloperTools tools={snapshot?.tools || []} busy={!!running} confirm={setConfirm} start={perform} />
+            <>
+              <section className="panel">
+                <div className="panel-title">
+                  <h2>Aplicativo Verman</h2>
+                  {!preview && <div className="developer-actions">
+                    <button className="button small" disabled={appCheckBusy || appInstalling} onClick={() => void checkAppUpdate()}>
+                      <Icon name="refresh" size={16} /> Verificar atualização
+                    </button>
+                    {appRelease && (
+                      <button className="primary small" disabled={!!running || appInstalling} onClick={() => void installAppUpdate(appRelease.version)}>
+                        <Icon name="download" size={16} /> Baixar e instalar
+                      </button>
+                    )}
+                  </div>}
+                </div>
+                <p className="developer-feedback" role="status">
+                  {preview ? "A atualização está disponível no aplicativo Windows."
+                    : appInstalling ? "Preparando a atualização do Verman…"
+                    : appCheckBusy ? "Consultando a versão no site oficial…"
+                    : appRelease ? `Verman ${appRelease.version} disponível para instalar.`
+                    : appRelease === null ? "Você está com a versão mais recente." : ""}
+                </p>
+                {appUpdateError && <p className="developer-feedback operation-error" role="alert">{appUpdateError}</p>}
+              </section>
+              <DeveloperTools tools={snapshot?.tools || []} busy={!!running || appInstalling} confirm={setConfirm} start={perform} />
+            </>
           )}
           {page === "operations" && (
             <section className="panel">

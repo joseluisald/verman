@@ -8,6 +8,9 @@ O núcleo e a CLI usam Go. O desktop Windows usa Wails v2.17.1 e React/TypeScrip
 
 ## Estado atual confirmado
 
+- Desde 0.6.6, Ferramentas inclui o MySQL Community Server 8.4 LTS portátil e seus shims. O catálogo fixa o SHA-256 do ZIP autenticado com a assinatura da Oracle. O Verman não inicializa bancos nem registra serviços MySQL.
+- O desktop consulta `https://verman.jlacode.com.br/downloads/release.json` na abertura e em **Atualizações**. Após confirmação, valida tamanho e SHA-256 e abre o instalador por usuário no mesmo destino. A LP gera o manifesto a partir do pacote de revisão verificado.
+
 - O desktop tem a tela **IIS e Visual C++** para habilitar IIS/FastCGI e instalar URL Rewrite, ARR, PHP Manager e redistribuíveis Visual C++ x86/x64. A detecção consulta o Registro sem elevação e exclui os componentes já atendidos da instalação. O PHP Manager 2.13 usa os MSIs x64 e x86 de `softwares`, verificados por SHA-256. A instalação é explícita, valida os pacotes e pede elevação pelo Windows. O fluxo fica em `internal/windowssetup` e é descrito em [docs/DESKTOP.md](docs/DESKTOP.md).
 - A mesma tela instala Web Deploy, win-acme portátil, ODBC Driver 18, SQLSRV/PDO_SQLSRV para o PHP global confirmado e ASP.NET Core Hosting Bundle para .NET 10 LTS. SQLSRV usa o lock da instalação PHP e a área mutável `conf.d`. Configurações de sites, certificados e conexões de banco são feitas separadamente.
 - O desktop oferece **Certificados** em `internal/certificates` para gerar um PFX local protegido por senha e salvar pelo diálogo nativo. Importação, confiança, arquivo hosts e binding IIS são configurados manualmente. Consulte [docs/DESKTOP.md](docs/DESKTOP.md).
@@ -71,7 +74,7 @@ As referências a três linguagens abaixo descrevem os provedores originais; par
 - `cmd/uninstall.go` e `internal/installer/uninstall.go`: removem uma instalação válida sem alterar o TOML ou a sessão; `--allow-selected` é obrigatório se o projeto atual selecionar a versão.
 - `internal/config/config.go`: define caminhos, procura e serializa `.verman.toml`.
 - `internal/config/global.go`: lê/grava `~/.verman/config.toml`; a seleção do projeto prevalece por linguagem e as demais usam o global. Não combina arquivos de projeto ancestrais e não ignora TOML inválido.
-- `internal/tool/tool.go`: valida as ferramentas do registro `definitions.go` e versões exatas estáveis `X.Y.Z` antes de construir caminhos.
+- `internal/tool/tool.go` valida as ferramentas do registro `definitions.go` e as versões exatas estáveis antes de construir caminhos. MySQL também aceita a revisão `X.Y.Z.R`.
 - `internal/installer/manager.go`: define metadados de instalação, verifica arquivos e deriva diretórios de executáveis. `Install` é um wrapper de compatibilidade; a CLI usa `InstallContext` com cancelamento.
 - `internal/installer/list.go`: descobre somente instalações locais válidas, ignora diretórios incompletos e ordena versões numericamente, sem conversão para inteiros de tamanho limitado.
 - `internal/installer/provider.go` e `node.go`: contrato de provedor e distribuição oficial Node, limitada a Windows/amd64. Consulta `https://nodejs.org/dist/index.json` e resolve ZIPs e `SHASUMS256.txt` na mesma origem.

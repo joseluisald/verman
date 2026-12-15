@@ -1,7 +1,7 @@
 import type { Language } from "./types";
 
 export const names = {
-  node: "Node.js", php: "PHP", python: "Python", bun: "Bun", go: "Go", dotnet: ".NET",
+  node: "Node.js", php: "PHP", python: "Python", mysql: "MySQL", bun: "Bun", go: "Go", dotnet: ".NET",
   deno: "Deno", git: "Git", rust: "Rust", composer: "Composer", yarn: "Yarn",
   pnpm: "pnpm", vcpkg: "vcpkg", chocolatey: "Chocolatey",
 } satisfies Record<Language, string>;
@@ -16,6 +16,7 @@ export const logos = {
   git: new URL("./assets/tools/git-logo.svg", import.meta.url).href,
   go: new URL("./assets/tools/go-logo.svg", import.meta.url).href,
   node: new URL("./assets/tools/node-logo.svg", import.meta.url).href,
+  mysql: new URL("./assets/tools/mysql-logo.png", import.meta.url).href,
   php: new URL("./assets/tools/php-logo.svg", import.meta.url).href,
   pnpm: new URL("./assets/tools/pnpm-logo.svg", import.meta.url).href,
   python: new URL("./assets/tools/python-logo.svg", import.meta.url).href,
@@ -27,6 +28,7 @@ export const logos = {
 export const descriptions: Record<Language, string> = {
   node: "JavaScript com npm e npx.", php: "PHP NTS x64, com configuração local.",
   python: "CPython com pip e venv.", bun: "JavaScript com Bun e bunx.",
+  mysql: "MySQL Community Server 8.4 LTS portátil com cliente e utilitário de backup. Configure o banco separadamente.",
   go: "Compilador Go e gofmt. Toolchain local.", deno: "JavaScript e TypeScript com Deno.",
   dotnet: "SDK .NET com o runtime correspondente. Respeita o global.json do projeto.",
   git: "MinGit portátil. Sem Git Bash ou interface gráfica.",
