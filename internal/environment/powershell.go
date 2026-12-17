@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 
@@ -34,9 +35,19 @@ func selectedEnvironment(dir string) ([]string, map[string]*string, error) {
 	paths := []string{}
 	variables := map[string]*string{}
 	for _, language := range languages {
-		dirs, err := installer.BinDirs(language, cfg.Tools[language])
+		version := cfg.Tools[language]
+		dirs, err := installer.BinDirs(language, version)
 		if err != nil {
-			return nil, nil, fmt.Errorf("ativar %s %s: instalação ausente ou inválida; execute verman install %s %s: %w", language, cfg.Tools[language], language, cfg.Tools[language], err)
+			return nil, nil, fmt.Errorf("ativar %s %s: instalação ausente ou inválida; execute verman install %s %s: %w", language, version, language, version, err)
+		}
+		if language == "node" && runtime.GOOS == "windows" {
+			base, err := config.BaseDir()
+			if err != nil {
+				return nil, nil, fmt.Errorf("localizar diretório de pacotes globais do npm: %w", err)
+			}
+			prefix := filepath.Join(base, "npm", version)
+			variables["NPM_CONFIG_PREFIX"] = &prefix
+			dirs = append(dirs, prefix)
 		}
 		for _, path := range dirs {
 			if strings.ContainsAny(path, ";\r\n\x00") {
@@ -57,11 +68,11 @@ func selectedEnvironment(dir string) ([]string, map[string]*string, error) {
 			variables["PYTHONHOME"] = nil
 			variables["PYTHONPATH"] = nil
 		}
-		root, err := config.InstallDir(language, cfg.Tools[language])
+		root, err := config.InstallDir(language, version)
 		if err != nil {
 			return nil, nil, err
 		}
-		for key, value := range installer.ToolVariables(language, cfg.Tools[language], root) {
+		for key, value := range installer.ToolVariables(language, version, root) {
 			copy := value
 			variables[key] = &copy
 		}
@@ -116,7 +127,7 @@ func renderPowerShell(paths []string, variables map[string]*string) (string, err
             $parsed = ConvertFrom-Json -InputObject $env:VERMAN_ENV_BACKUP
             if ($parsed -isnot [pscustomobject]) { throw 'invalid' }
             foreach ($property in $parsed.PSObject.Properties) {
-                if (@('PHPRC','PHP_INI_SCAN_DIR','PYTHONHOME','PYTHONPATH','GOROOT','GOTOOLCHAIN','CARGO_HOME','RUSTUP_HOME','RUSTUP_TOOLCHAIN','VCPKG_ROOT','CHOCOLATEYINSTALL','DOTNET_ROOT','DOTNET_ROOT_X64','DOTNET_MULTILEVEL_LOOKUP') -notcontains $property.Name) { throw 'invalid' }
+                if (@('PHPRC','PHP_INI_SCAN_DIR','PYTHONHOME','PYTHONPATH','NPM_CONFIG_PREFIX','GOROOT','GOTOOLCHAIN','CARGO_HOME','RUSTUP_HOME','RUSTUP_TOOLCHAIN','VCPKG_ROOT','CHOCOLATEYINSTALL','DOTNET_ROOT','DOTNET_ROOT_X64','DOTNET_MULTILEVEL_LOOKUP') -notcontains $property.Name) { throw 'invalid' }
                 if ($null -ne $property.Value -and $property.Value -isnot [string]) { throw 'invalid' }
                 $oldVars[$property.Name] = $property.Value
             }

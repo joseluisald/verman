@@ -21,6 +21,23 @@ export const docs: DocPage[] = [
     body: "## 1. Instale o Verman\n\n[Baixe a prévia para Windows x64](" + download + ") e abra o instalador. Ele inclui a CLI e o aplicativo desktop. Mantenha a opção de adicionar a pasta `bin` ao PATH do usuário. Se precisar configurá-la por conta própria, siga o [passo a passo do PATH](/docs/path-e-terminal/). Depois de configurar o PATH, conclua a instalação e reinicie o Windows.\n\n## 2. Instale uma ferramenta\n\nNo desktop, abra **Ferramentas**, escolha a versão e clique em **Instalar**. Marque **Definir como versão global para minha conta Windows** para usar essa versão em qualquer pasta.\n\nNa CLI:\n\n```powershell\nverman install node lts --global\nnode --version\n```\n\nSem `--global`, a versão fica instalada e o padrão atual é preservado. Para trocar o padrão, use **Definir como global** na versão instalada ou execute `verman global node <versão>`. Veja [PATH e terminal](/docs/path-e-terminal/) se o Windows encontrar outro executável.",
   },
   {
+    slug: "npm-global",
+    title: "Pacotes globais do npm",
+    description: "Rode comandos como pm2 no terminal e entenda o que acontece ao trocar a versão do Node.js.",
+    section: "No dia a dia",
+    body: [
+      "## Instale e execute no PowerShell",
+      "Com o Verman 0.6.8 ou posterior e uma versão de Node.js selecionada, ative a integração do terminal e instale o pacote:",
+      "```powershell\nverman init --shell powershell | Out-String | Invoke-Expression\nnpm install -g pm2\npm2 -v\n```",
+      "A primeira linha vale para a sessão atual. Para ativar em novos terminais, coloque-a no seu perfil do PowerShell (`$PROFILE`). No Git Bash, a linha equivalente é `eval \"$(verman init --shell bash)\"`. Veja [PATH e terminal](/docs/path-e-terminal/) para mais detalhes.",
+      "## Ao trocar a versão do Node.js",
+      "Cada versão usa sua própria pasta em `%USERPROFILE%\\.verman\\npm\\<versão-do-node>`. O hook troca o prefixo do npm e o PATH da sessão no próximo prompt. Instale os pacotes que deseja usar na nova versão. Se voltar à anterior, os pacotes dela voltam a ficar acessíveis.",
+      "## Confira onde o pacote foi instalado",
+      "```powershell\nnpm prefix -g\nnpm ls -g --depth=0\nGet-Command pm2 -All\n```",
+      "Se `npx pm2 -v` funcionar e `pm2 -v` der erro, confira se o pacote aparece na lista global da versão ativa. Instalações feitas em outro prefixo podem ser repetidas com o npm da versão selecionada.",
+    ].join("\n\n"),
+  },
+  {
     slug: "iis-e-certificados",
     title: "IIS e certificados HTTPS",
     description: "Prepare o IIS, instale dependências e gere certificados locais em PFX no desktop.",

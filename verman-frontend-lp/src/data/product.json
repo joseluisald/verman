@@ -1,10 +1,14 @@
 {
   "name": "Verman",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "platform": "Windows x64",
   "stage": "Prévia",
-  "filename": "Verman-Setup-0.6.7-windows-amd64.exe",
+  "filename": "Verman-Setup-0.6.8-windows-amd64.exe",
   "legacy": [
+    {
+      "version": "0.6.7",
+      "filename": "Verman-Setup-0.6.7-windows-amd64.exe"
+    },
     {
       "version": "0.6.6",
       "filename": "Verman-Setup-0.6.6-windows-amd64.exe"

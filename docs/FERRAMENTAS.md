@@ -29,6 +29,22 @@ Troque `bun` pelo nome abaixo. `install --global` baixa se necessário e define 
 | vcpkg | vcpkg | Ferramenta e bundle oficiais; builds exigem Git/CMake/compiladores. |
 | chocolatey | choco, chocolatey | CLI portátil isolada; não importa o Chocolatey existente. |
 
+## Pacotes globais do npm
+
+Ative a integração do Verman no PowerShell e instale o pacote com o npm da versão selecionada:
+
+```powershell
+verman init --shell powershell | Out-String | Invoke-Expression
+npm install -g pm2
+pm2 -v
+```
+
+Para ativar a integração em novos terminais, coloque a primeira linha no seu perfil do PowerShell (`$PROFILE`). No Git Bash, use `eval "$(verman init --shell bash)"` na sessão ou no arquivo de inicialização do shell.
+
+O Verman usa `%USERPROFILE%\.verman\npm\<versão-do-node>` como prefixo do npm. A ativação põe esse diretório no PATH da sessão antes mesmo de instalar o primeiro pacote. Confira o destino com `npm prefix -g` e liste os pacotes com `npm ls -g --depth=0`.
+
+Ao mudar a versão do Node, o hook troca o prefixo e o PATH no próximo prompt. Instale os pacotes desejados em cada versão. Ao voltar para uma versão anterior, os pacotes daquela versão voltam a ficar acessíveis. Os pacotes instalados antes em outro prefixo continuam lá e podem ser reinstalados com o npm da versão ativa.
+
 ## MySQL
 
 O Verman instala o MySQL Community Server 8.4 LTS portátil, com o cliente e as ferramentas de administração e backup. Os passos abaixo criam uma instância de desenvolvimento local, iniciada pelo PowerShell. A instalação dos binários deixa a criação do banco e a configuração de serviços sob seu controle.

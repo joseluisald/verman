@@ -4,7 +4,7 @@ Gerencie Node.js, PHP, Python, MySQL, Bun, Go, .NET, Deno, Git, Rust, Composer, 
 
 ## Instalar
 
-1. Abra `dist/Verman-Setup-0.6.7-windows-amd64.exe`.
+1. Abra `dist/Verman-Setup-0.6.8-windows-amd64.exe`.
 2. Deixe marcada a opção de adicionar a pasta `bin` ao PATH do usuário.
 3. Depois de configurar o PATH, conclua a instalação e reinicie o Windows.
 
@@ -63,7 +63,7 @@ Get-Command php -All
 Tenha Go (versão do `go.mod`), Node/npm e Inno Setup. Na raiz:
 
 ```powershell
-.\scripts\build-windows.ps1 -Version 0.6.7
+.\scripts\build-windows.ps1 -Version 0.6.8
 ```
 
 O script gera interface, CLI, desktop, documentação e instalador em `dist`. O build sozinho não altera o PATH. Passo a passo: [COMO_GERAR_INSTALADOR.txt](COMO_GERAR_INSTALADOR.txt).

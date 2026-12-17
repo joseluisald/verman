@@ -8,6 +8,8 @@ O núcleo e a CLI usam Go. O desktop Windows usa Wails v2.17.1 e React/TypeScrip
 
 ## Estado atual confirmado
 
+- O npm do Node gerenciado usa o prefixo por versão `%USERPROFILE%\.verman\npm\<versão>`. A ativação do terminal acrescenta esse diretório ao PATH da sessão para os comandos de `npm install -g`. O hook atualiza o prefixo ao trocar a seleção global. Consulte [docs/FERRAMENTAS.md](docs/FERRAMENTAS.md#pacotes-globais-do-npm).
+
 - Desde 0.6.6, Ferramentas inclui o MySQL Community Server 8.4 LTS portátil e seus shims. O catálogo fixa o SHA-256 do ZIP autenticado com a assinatura da Oracle. O Verman não inicializa bancos nem registra serviços MySQL. O guia de instância local, backup e parada fica em [docs/FERRAMENTAS.md](docs/FERRAMENTAS.md) e na documentação da LP.
 - O desktop consulta `https://verman.jlacode.com.br/downloads/release.json` na abertura e em **Atualizações**. Após confirmação, valida tamanho e SHA-256 e abre o instalador por usuário no mesmo destino. A LP gera o manifesto a partir do pacote de revisão verificado.
 

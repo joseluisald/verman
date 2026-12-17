@@ -74,15 +74,28 @@ func TestPowerShellHookAndGlobal(t *testing.T) {
 		t.Fatal(err)
 	}
 	quote := func(v string) string { return "'" + strings.ReplaceAll(v, "'", "''") + "'" }
+	npmPrefix := filepath.Join(home, ".verman", "npm")
+	firstPrefix := filepath.Join(npmPrefix, "22.11.0")
+	secondPrefix := filepath.Join(npmPrefix, "22.12.0")
+	if err := os.MkdirAll(firstPrefix, 0700); err != nil {
+		t.Fatal(err)
+	}
+	pm2 := filepath.Join(firstPrefix, "verman-test-pm2.cmd")
+	if err := os.WriteFile(pm2, []byte("@rem fixture; apenas consultar com Get-Command"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	script := `$ErrorActionPreference = 'Stop'
 $exe = ` + quote(binary) + `
 Set-Location ` + quote(home) + `
+$env:npm_config_prefix = 'prefixo externo'
 function global:prompt { 'ORIGINAL_PROMPT' }
 $code = & $exe init --shell powershell
 if ($LASTEXITCODE -ne 0) { throw 'init falhou' }
 $code | Out-String | Invoke-Expression
 $code | Out-String | Invoke-Expression
 if (-not $env:VERMAN_PATH_ENTRIES) { throw 'init nao aplicou ambiente imediatamente' }
+if ($env:NPM_CONFIG_PREFIX -ne ` + quote(firstPrefix) + `) { throw 'prefixo npm inicial incorreto' }
+if ((Get-Command verman-test-pm2).Source -ne ` + quote(pm2) + `) { throw 'comando global ausente' }
 Set-Location ` + quote(project) + `
 $global:LASTEXITCODE = 7
 if ((prompt) -ne 'ORIGINAL_PROMPT') { throw 'prompt original perdido' }
@@ -97,10 +110,20 @@ Set-Content -LiteralPath .verman.toml -Value '[broken' -Encoding ASCII
 $null = prompt
 if (-not $env:VERMAN_PATH_ENTRIES) { throw 'TOML legado alterou a ativacao' }
 if ($ErrorActionPreference -ne 'Stop') { throw 'preferencia de erro alterada' }
+$null = & $exe global node 22.12.0
+if ($LASTEXITCODE -ne 0) { throw 'troca global falhou' }
+$null = prompt
+if ($env:NPM_CONFIG_PREFIX -ne ` + quote(secondPrefix) + `) { throw 'prefixo npm nao acompanhou a troca' }
+if (Get-Command verman-test-pm2 -ErrorAction SilentlyContinue) { throw 'comando global da versao anterior no PATH' }
+$null = & $exe global node 22.11.0
+if ($LASTEXITCODE -ne 0) { throw 'retorno a versao anterior falhou' }
+$null = prompt
+if ((Get-Command verman-test-pm2).Source -ne ` + quote(pm2) + `) { throw 'comando global nao voltou ao PATH' }
 $code = & $exe init --shell powershell --disable
 if ($LASTEXITCODE -ne 0) { throw 'disable falhou' }
 $code | Out-String | Invoke-Expression
 if ((prompt) -ne 'ORIGINAL_PROMPT') { throw 'prompt nao restaurado' }
+if ($env:NPM_CONFIG_PREFIX -ne 'prefixo externo') { throw 'prefixo npm anterior nao restaurado' }
 Write-Output 'HOOK_OK'
 `
 	path := filepath.Join(t.TempDir(), "test.ps1")
