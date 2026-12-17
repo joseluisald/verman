@@ -17,23 +17,23 @@ Nao precisa instalar outro Node nem mudar o PATH para npm.cmd.
 No PowerShell, sem precisar de administrador:
 
     cd "D:\Projetos\JLA Code\verman"
-    .\scripts\build-windows.ps1 -Version 0.6.0
+    .\scripts\build-windows.ps1 -Version 0.6.7
 
 O script compila interface, CLI, desktop, documentação e instalador.
 O logo do app tambem e aplicado ao instalador e aos atalhos.
 Para ter o atalho com logo, marque "Criar atalho na area de trabalho" ao instalar.
 Se faltar o compilador, informe seu caminho:
 
-    .\scripts\build-windows.ps1 -Version 0.6.0 -InnoCompiler "C:\Program Files\Inno Setup 7\ISCC.exe"
+    .\scripts\build-windows.ps1 -Version 0.6.7 -InnoCompiler "C:\Program Files\Inno Setup 7\ISCC.exe"
 
 Se o PowerShell bloquear o script:
 
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\scripts\build-windows.ps1" -Version 0.6.0
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\scripts\build-windows.ps1" -Version 0.6.7
 
 3. INSTALAR
 Abra o arquivo gerado:
 
-    dist\Verman-Setup-0.6.0-windows-amd64.exe
+    dist\Verman-Setup-0.6.7-windows-amd64.exe
 
 Abra o instalador normalmente e deixe marcada a opção de adicionar
 a pasta bin ao PATH do usuário. Na instalação padrão, o caminho é:
@@ -43,22 +43,21 @@ a pasta bin ao PATH do usuário. Na instalação padrão, o caminho é:
 Entradas do PATH do sistema podem ter prioridade. Use verman exec
 para rodar a versão selecionada se houver conflito.
 Se instalar em outra pasta, use a subpasta bin dela no PATH.
-O build sozinho não configura o PATH: isso acontece na instalação.
+Se a configuração automática falhar, siga os passos que o assistente
+mostra para adicionar a pasta ao Path nas variáveis do usuário.
 
 4. USAR
-Feche e abra novamente o terminal e o editor. Confira:
+Depois de configurar o PATH, reinicie o Windows e confira no PowerShell:
 
     verman --version
 
-Dentro da pasta do seu projeto:
+Para instalar PHP e escolhê-lo como padrão da sua conta:
 
-    verman use php latest
+    verman install php latest --global
     php -v
 
-Ou abra Verman pelo menu Iniciar e escolha seu projeto e suas versões.
-Se ainda não reconhecer os comandos ou mostrar a versão antiga,
-reinicie o PC e teste novamente. Se persistir, rode: verman doctor php
-Para configurar depois, execute o instalador novamente com a opção de PATH.
+No desktop, abra Ferramentas e marque a opção global ao instalar.
+Se aparecer outra versão, execute verman doctor php para conferir o PATH.
 
 5. ATUALIZAR
 Troque o número em -Version, gere novamente e execute o novo instalador.

@@ -31,7 +31,7 @@ export const tools = [
     name: "MySQL",
     logo: "/tools/mysql-logo.png",
     group: "Banco de dados",
-    description: "MySQL Community Server 8.4 LTS portátil com cliente e utilitário de backup. Configure o banco separadamente.",
+    description: "MySQL Community Server 8.4 LTS portátil com cliente, ferramentas de administração e backup.",
     command: "mysql --version",
     dependency: "",
   },

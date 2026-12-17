@@ -36,6 +36,6 @@ verman import verman-environment.json
 
 O arquivo contém IDs e versões globais exatas. A prévia consulta as instalações locais. A importação baixa o que falta e só publica as seleções depois que todas estiverem válidas. Se falhar, as seleções anteriores ficam ativas e os downloads já concluídos ficam instalados. Ferramentas ausentes do arquivo mantêm sua seleção. Composer precisa de PHP e Yarn de Node, incluídos no arquivo ou já selecionados globalmente e instalados.
 
-## Migrar da 0.5.5
+## Atualizar o aplicativo Verman
 
-Feche o desktop antes de executar o novo instalador. Use o mesmo destino para reaproveitar a pasta `tools`. Se você vinha usando `.verman.toml`, consulte as versões antigas no arquivo e escolha qual será global em **Ferramentas** ou com `verman global <ferramenta> <versão>`. O arquivo antigo permanece no disco. A CLI e o desktop usam o padrão da conta Windows para todas as pastas.
+Em **Atualizações → Aplicativo Verman**, clique em **Baixar e instalar** quando houver uma versão nova. Se baixar o instalador manualmente, feche o desktop e escolha o mesmo destino para reaproveitar a pasta `tools`. A CLI e o desktop usam as seleções globais da conta Windows em todas as pastas.

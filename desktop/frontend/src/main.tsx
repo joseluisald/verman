@@ -1165,9 +1165,9 @@ function App() {
                   <div>
                     <h3>Abra um terminal e comece a criar</h3>
                     <p>
-                      Após a configuração do PATH, reabra o editor e os
-                      terminais uma vez. As próximas trocas pelo Verman já valem
-                      na próxima execução dos shims.
+                      Depois de adicionar a pasta bin ao PATH do usuário, reinicie
+                      o Windows. As trocas de versão global valem na próxima
+                      execução dos shims.
                     </p>
                     <div className="code-block">
                       <code>

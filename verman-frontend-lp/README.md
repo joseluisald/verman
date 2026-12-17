@@ -22,16 +22,16 @@ O site pronto fica em `dist/` desta pasta. O build verifica os tipos antes de ge
 
 ## Download do instalador
 
-Antes de `dev` e `build`, o script prepara o logo e verifica o SHA-256 de todos os instaladores declarados em `src/data/product.json`. O instalador principal é o 0.6.5. Os pacotes 0.6.4, 0.6.3 e 0.6.2 ficam em **Versões legadas**. Os arquivos vêm de `assets/installers/` ou, se ausentes nessa pasta, de `../dist/`. Para gerar o pacote na raiz do repositório:
+Antes de `dev` e `build`, o script prepara o logo e verifica o SHA-256 de todos os instaladores declarados em `src/data/product.json`. A versão declarada em `version` é o download principal. As versões da lista `legacy` aparecem em **Versões legadas**. Os arquivos vêm de `assets/installers/` ou, se ausentes nessa pasta, de `../dist/`. Para gerar o pacote na raiz do repositório:
 
 ```powershell
-.\scripts\build-windows.ps1 -Version 0.6.5
+.\scripts\build-windows.ps1 -Version 0.6.7
 ```
 
 Para usar outra localização para o instalador principal, informe o caminho completo e mantenha o `.sha256` ao lado:
 
 ```powershell
-$env:VERMAN_INSTALLER_PATH = 'D:\Pacotes\Verman-Setup-0.6.5-windows-amd64.exe'
+$env:VERMAN_INSTALLER_PATH = 'D:\Pacotes\Verman-Setup-0.6.7-windows-amd64.exe'
 ```
 
 A cada versão distribuída, atualize `src/data/product.json` e copie o instalador e seu `.sha256` de `../dist/` para `assets/installers/`. Use a lista `legacy` para declarar as versões anteriores disponíveis para download. O build gera as cópias em `public/downloads/` e as inclui no site estático.

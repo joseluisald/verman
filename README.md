@@ -1,12 +1,12 @@
 # Verman
 
-Gerencie Node.js, PHP, Python, Bun, Go, .NET, Deno, Git, Rust, Composer, Yarn, pnpm, vcpkg e Chocolatey no Windows x64 pela CLI ou pelo desktop.
+Gerencie Node.js, PHP, Python, MySQL, Bun, Go, .NET, Deno, Git, Rust, Composer, Yarn, pnpm, vcpkg e Chocolatey no Windows x64 pela CLI ou pelo desktop.
 
 ## Instalar
 
-1. Abra `dist/Verman-Setup-0.6.6-windows-amd64.exe`.
+1. Abra `dist/Verman-Setup-0.6.7-windows-amd64.exe`.
 2. Deixe marcada a opção de adicionar a pasta `bin` ao PATH do usuário.
-3. Feche e abra novamente o terminal e o editor.
+3. Depois de configurar o PATH, conclua a instalação e reinicie o Windows.
 
 A CLI e o desktop são instalados por padrão em `C:\verman`, sem solicitação de elevação. A entrada adicionada ao PATH do usuário é:
 
@@ -14,11 +14,11 @@ A CLI e o desktop são instalados por padrão em `C:\verman`, sem solicitação 
 C:\verman\bin
 ```
 
-Se escolher outra pasta de instalação, use a subpasta `bin` dela. O instalador faz essa configuração quando a opção está marcada.
+Se escolher outra pasta de instalação, use a subpasta `bin` dela. Ela contém o comando `verman` e os shims que chamam as versões globais selecionadas. Se a configuração automática falhar ou você desmarcar a opção, siga os [passos para adicionar a pasta ao PATH do usuário](docs/PRIMEIROS_PASSOS.md#adicione-a-pasta-manualmente-se-necessário).
 
 Novas versões ficam em `C:\verman\tools\<ferramenta>\<versão>` por padrão. Se escolher outro destino, a subpasta `tools` acompanha a instalação. As versões que já estão em `%USERPROFILE%\.verman\installs` continuam disponíveis no mesmo local.
 
-Confira em um terminal novo:
+Após reiniciar, confira no PowerShell:
 
 ```powershell
 verman --version
@@ -43,27 +43,27 @@ Para consultar versões: `verman list bun --available`. Troque `bun` pelo nome d
 
 `install` baixa uma versão. Adicione `--global` para usá-la em qualquer pasta da sua conta Windows. Os shims consultam a seleção global a cada execução. Arquivos `.verman.toml` antigos ficam no disco e deixam de definir versões.
 
+Para MySQL, veja como [instalar os executáveis, iniciar e usar um banco local](docs/FERRAMENTAS.md#mysql).
+
 ## Atualizar e levar o ambiente para outro PC
 
-No desktop, abra **Atualizações**. Na CLI, use `verman outdated`, `verman update node --lts` e `verman rollback node`. Para entender a resolução de um comando, use `verman which npm`. O arquivo de `verman export --output verman-environment.json` pode ser conferido no outro PC com `verman import verman-environment.json --dry-run`. [Guia e migração da 0.5.5](docs/ATUALIZACOES.md).
+No desktop, abra **Atualizações**. Na CLI, use `verman outdated`, `verman update node --lts` e `verman rollback node`. Para entender a resolução de um comando, use `verman which npm`. O arquivo de `verman export --output verman-environment.json` pode ser conferido no outro PC com `verman import verman-environment.json --dry-run`. [Guia de atualizações e transferência](docs/ATUALIZACOES.md).
 
 ## Se aparecer outra versão
 
-Confira se `C:\verman\bin` está no PATH do usuário e reabra o terminal e o editor. Entradas do PATH do sistema podem ter prioridade. Use `verman exec -- php -v` para rodar o PHP selecionado. Se ainda não funcionar, **reinicie o PC** e teste novamente. Se persistir, execute:
+Após reiniciar o Windows, confira se a pasta `bin` da instalação está no PATH do usuário. Entradas do PATH do sistema podem ter prioridade. Use `verman exec -- php -v` para rodar o PHP selecionado. Para conferir a ordem de resolução, execute:
 
 ```powershell
 verman doctor php
 Get-Command php -All
 ```
 
-Para configurar o PATH depois, execute novamente o instalador e marque essa opção. Instalações externas são preservadas.
-
 ## Gerar o instalador
 
 Tenha Go (versão do `go.mod`), Node/npm e Inno Setup. Na raiz:
 
 ```powershell
-.\scripts\build-windows.ps1 -Version 0.5.4
+.\scripts\build-windows.ps1 -Version 0.6.7
 ```
 
 O script gera interface, CLI, desktop, documentação e instalador em `dist`. O build sozinho não altera o PATH. Passo a passo: [COMO_GERAR_INSTALADOR.txt](COMO_GERAR_INSTALADOR.txt).

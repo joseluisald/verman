@@ -7,7 +7,9 @@ O alvo validado é Windows/amd64, usando PowerShell e Git Bash/sh. Runtimes nati
 1. Extraia o pacote ou compile o executável com o Go declarado em `go.mod`.
 2. Consulte `verman list php --available` e selecione com `verman install php latest --global`. A seleção global grava a versão exata.
 3. Configure os shims uma vez: `scripts/setup-path.ps1 -Scope User`. Se o script identificar runtimes no PATH do sistema, use `-Scope Machine` em PowerShell administrador. Esse escopo instala em Program Files e salva um backup antes de mudar o PATH.
-4. Reabra terminais e editor uma vez. Depois, `php -v` consulta a seleção do diretório atual a cada execução. `verman doctor php` ajuda a verificar a precedência.
+4. Depois de configurar o PATH persistente, reinicie o Windows. No PowerShell, `verman --version` confirma que a CLI foi encontrada. Quando o shim tem prioridade, `php -v` usa a seleção global a cada execução. `verman doctor php` ajuda a verificar a precedência.
+
+Se usou o instalador ou precisa adicionar a pasta `bin` pelo Windows, consulte [Primeiros passos](PRIMEIROS_PASSOS.md).
 
 `verman setup` sozinho instala os shims, sem alterar o PATH. `install --global` usa os shims configurados no PATH. Sem shims, `verman exec -- php -v` executa com as versões globais; `env` e `init` continuam alternativas para ativar a sessão. Aliases/funções têm precedência própria: no PowerShell confira `Get-Command php -All`. Não remova instalações externas para resolver uma divergência.
 

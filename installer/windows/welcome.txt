@@ -8,7 +8,9 @@ C:\verman\bin
 
 Se o Windows bloquear a gravação em C:\verman, escolha uma pasta em que sua conta possa gravar. O instalador usa a subpasta bin do local escolhido.
 
-Após instalar, feche e abra novamente o terminal e o editor. Se ainda não reconhecer os comandos ou mostrar a versão antiga, reinicie o PC. Confira:
+A pasta bin contém o comando verman e os atalhos que executam as versões escolhidas. Se a configuração automática falhar, o assistente mostra o caminho e os passos para adicioná-lo ao Path em Variáveis de usuário.
+
+Depois de configurar o PATH pelo instalador ou manualmente, conclua a instalação e reinicie o Windows. Em seguida, abra o PowerShell e confira:
 
 verman --version
 

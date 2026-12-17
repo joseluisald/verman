@@ -1,5 +1,5 @@
 #ifndef ProductVersion
-  #define ProductVersion "0.6.6"
+  #define ProductVersion "0.6.7"
 #endif
 #ifndef PayloadDir
   #error Informe /DPayloadDir com a pasta preparada pelo build-windows.ps1
@@ -75,7 +75,7 @@ Filename: "https://developer.microsoft.com/microsoft-edge/webview2/"; Descriptio
 [Code]
 var GuideButton, DocsButton: TNewButton;
     PrereqLabel: TNewStaticText;
-    PathConfigured: Boolean;
+    PathConfigured, PathSetupFailed: Boolean;
 
 function OpenProcess(Access: Cardinal; Inherit: Boolean; ProcessId: Cardinal): THandle;
   external 'OpenProcess@kernel32.dll stdcall';
@@ -215,10 +215,20 @@ begin
       '', SW_HIDE, ewWaitUntilTerminated, ExitCode) and (ExitCode = 0) then begin
       RegWriteDWordValue(HKCU, 'Software\Verman', 'PathManaged', 1);
       PathConfigured := True;
-      Log('PATH do Verman configurado. Outros terminais precisam ser reabertos uma vez.');
+      Log('PATH do usuário configurado com ' + ExpandConstant('{app}\bin') + '. Reinicie o Windows.');
     end else begin
-      Log('Falha ao configurar PATH. Os aplicativos foram instalados; consulte os primeiros passos.');
-      if not WizardSilent then MsgBox('CLI e desktop instalados, mas a configuração do PATH falhou. Abra o guia de primeiros passos para configurar e diagnosticar. Nenhuma instalação externa foi removida.', mbError, MB_OK);
+      PathSetupFailed := True;
+      Log('Falha ao configurar o PATH. Adicione ' + ExpandConstant('{app}\bin') +
+        ' ao Path em Variáveis de usuário e reinicie o Windows. Consulte o guia de primeiros passos.');
+      if not WizardSilent then
+        MsgBox('O Verman foi instalado. Siga estes passos para configurar o PATH manualmente:' + #13#10#13#10 +
+          '1. No menu Iniciar, procure "Editar as variáveis de ambiente do sistema" e abra "Variáveis de Ambiente".' + #13#10 +
+          '2. Em "Variáveis de usuário", selecione Path e clique em "Editar".' + #13#10 +
+          '3. Clique em "Novo" e adicione esta pasta, preservando as outras entradas:' + #13#10 +
+          ExpandConstant('{app}\bin') + #13#10 +
+          'Se o Path ainda não existir, crie a variável de usuário Path com essa pasta. Se a pasta já estiver na lista, mantenha uma única entrada.' + #13#10 +
+          '4. Confirme com OK, conclua a instalação e reinicie o Windows.' + #13#10 +
+          '5. Abra o PowerShell e execute: verman --version', mbInformation, MB_OK);
     end;
   end;
 end;
@@ -242,14 +252,23 @@ begin
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
+var PathMessage: String;
 begin
   if CurPageID = wpFinished then begin
     if PathConfigured then
-      WizardForm.FinishedLabel.Caption := 'Verman instalado. Esta pasta foi adicionada ao PATH do usuário:' + #13#10#13#10 +
-        ExpandConstant('{app}\bin') + #13#10#13#10 + 'Reabra o terminal e o editor. Se ainda não funcionar, reinicie o PC. Depois, execute: verman --version'
+      WizardForm.FinishedLabel.Caption := 'Verman instalado. Esta pasta foi adicionada ao PATH do usuário:' + #13#10 +
+        ExpandConstant('{app}\bin') + #13#10#13#10 +
+        'Conclua a instalação e reinicie o Windows. Depois, abra o PowerShell e execute verman --version.'
     else
-      WizardForm.FinishedLabel.Caption := 'Verman instalado. O PATH não foi configurado nesta execução.' + #13#10#13#10 +
-        'Para usar a CLI, adicione esta pasta ao PATH do usuário:' + #13#10 + ExpandConstant('{app}\bin') + #13#10#13#10 +
-        'Execute novamente o instalador e marque essa opção. Depois, reabra o terminal e o editor.';
+    begin
+      if PathSetupFailed then
+        PathMessage := 'O Verman foi instalado. A configuração automática do PATH falhou.'
+      else
+        PathMessage := 'O Verman foi instalado. A configuração do PATH foi pulada.';
+      WizardForm.FinishedLabel.Caption := PathMessage + #13#10#13#10 +
+        'Para usar o terminal, confira se esta pasta está em Variáveis de Ambiente > Variáveis de usuário > Path:' + #13#10 +
+        ExpandConstant('{app}\bin') + #13#10#13#10 +
+        'Use "Como começar" para ver os passos. Após salvar a alteração, conclua a instalação e reinicie o Windows.';
+    end;
   end;
 end;

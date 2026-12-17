@@ -70,4 +70,4 @@ $result = [UIntPtr]::Zero
 [void][VermanPathNotify]::SendMessageTimeout([IntPtr]0xffff,0x1a,[UIntPtr]::Zero,'Environment',2,5000,[ref]$result)
 $env:PATH = $bin + ';' + ((@($env:PATH -split ';' | Where-Object { $_.Trim('"').TrimEnd('\') -ine $bin })) -join ';')
 Write-Output "PATH configurado. Backup: $backupFile"
-Write-Output 'A sessao que executou o script ja usa os shims. Reabra outros terminais/editores uma vez. Depois, use troca a selecao sem reaplicar env. Instalacoes anteriores foram preservadas.'
+Write-Output 'Esta sessao ja usa os shims. Reinicie o Windows para carregar o PATH persistente nas demais sessoes e confira com verman --version.'

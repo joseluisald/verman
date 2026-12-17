@@ -37,9 +37,10 @@ const guides = [
   ['/docs/comandos/', 'terminal', 'Comandos da CLI', 'Instalar, selecionar, executar e remover.'],
   ['/docs/diagnostico/', 'shield', 'Resolver um problema', 'Confira qual versão o terminal encontrou.'],
   ['/docs/iis-e-certificados/', 'layers', 'Preparar IIS e HTTPS', 'Componentes do IIS e certificados locais em PFX.'],
+  ['/docs/mysql/', 'terminal', 'Configurar MySQL local', 'Do primeiro acesso ao backup do banco.'],
 ];
 const questions = [
-  ['Preciso desinstalar o Node, PHP ou Python que já tenho?', 'Não. O Verman mantém as instalações externas. Para usar as versões gerenciadas, deixe a pasta de shims do Verman no início do PATH e reabra seu terminal.'],
+  ['Preciso desinstalar o Node, PHP ou Python que já tenho?', 'Não. O Verman mantém as instalações externas. Depois de adicionar a pasta bin do Verman ao PATH do usuário, reinicie o Windows. Se outra instalação tiver prioridade, use verman exec.'],
   ['Funciona no Linux ou no macOS?', 'Esta prévia atende Windows x64. Linux, macOS e outras arquiteturas ainda não estão habilitados.'],
   ['O que faz a opção global?', 'O comando install baixa a versão. Com --global, ela também vira o padrão da sua conta Windows.'],
   ['Dá para trabalhar sem internet?', 'Você pode executar versões já instaladas, diagnosticar e verificar arquivos. Catálogos podem usar cache. Instalar ou reparar uma versão exige conexão.'],
@@ -186,7 +187,7 @@ const questions = [
         <ol class="setup-steps">
           <li><h3>Instale o Verman</h3><p>O instalador reúne desktop, CLI e documentação. Mantenha a opção de adicionar a pasta <code>bin</code> ao PATH do usuário.</p><a class="home-link" href={download} download>Baixar o instalador</a></li>
           <li><h3>Defina a versão global</h3><p>Marque a opção global no desktop ou use <code>--global</code> na CLI. Essa versão vira o padrão da sua conta Windows.</p><a class="home-link" href="/docs/projetos/">Entender versões globais</a></li>
-          <li><h3>Reabra o terminal e continue</h3><p>Use seus comandos de sempre. Os shims encontram a versão global selecionada.</p>
+          <li><h3>Reinicie o Windows</h3><p>Depois de configurar o PATH, reinicie e abra o PowerShell. Os shims encontram a versão global selecionada.</p>
             <div class="path-inline" data-code-block><code>C:\verman\bin</code><button type="button" class="icon-button" data-copy aria-label="Copiar caminho do Verman"><Icon name="copy" size={17} /></button></div>
             <a class="home-link" href="/docs/path-e-terminal/">Configurar o PATH em outra pasta</a>
           </li>
@@ -252,13 +253,13 @@ const questions = [
           <span class="home-kicker">Prévia · v{product.version}</span>
           <h2>Verman para Windows.</h2>
           <p>Um instalador para o aplicativo desktop, a CLI e os guias offline.</p>
-          <p>A partir da versão 0.6.6, o desktop consulta novas versões neste site e permite baixar e instalar pelo painel Atualizações.</p>
+          <p>O desktop consulta novas versões neste site. Baixe e instale pelo painel Atualizações.</p>
         </div>
         <div class="download-actions">
           <a href={download} download class="button button-mint"><Icon name="windows" size={19} /> Baixar para Windows</a>
           <p>v{release.version} · x64 · {installerSize(release.bytes)} MiB · Sem assinatura digital</p>
           <div><a href={`${download}.sha256`} class="home-link" download>Conferir SHA-256</a><a class="home-link" href="/docs/instalacao/">Requisitos da prévia</a></div>
-          <a class="home-link" href="/docs/migracao-055/">Migrar da versão 0.5.5</a>
+          <a class="home-link" href="/docs/atualizacoes/">Como atualizar o Verman</a>
         </div>
         <div class="legacy-downloads" id="versoes-legadas">
           <h3>Versões legadas</h3>

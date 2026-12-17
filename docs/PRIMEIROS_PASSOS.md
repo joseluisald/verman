@@ -8,13 +8,25 @@ Abra o instalador e mantenha marcada a opção de adicionar a pasta `bin` ao PAT
 C:\verman\bin
 ```
 
-O instalador usa `C:\verman` por padrão e pode gravar onde a conta tiver acesso. Se escolher outra pasta, use a subpasta `bin` dela. Entradas no PATH do sistema podem preceder os shims. Nesse caso, `verman exec -- php -v` usa a versão selecionada.
+Se escolher outro destino, use a pasta `bin` indicada pelo instalador. O Windows procura comandos nas pastas do PATH. A pasta `bin` contém o comando `verman` e os shims, que encaminham comandos como `php`, `node` e `python` para a versão global da sua conta. Basta cadastrar essa pasta uma vez para todas as versões.
 
 As ferramentas baixadas ficam em `C:\verman\tools\<ferramenta>\<versão>` na instalação padrão. A pasta `tools` acompanha o destino escolhido no instalador. Versões já instaladas em `%USERPROFILE%\.verman\installs` continuam disponíveis nesse local.
 
-**Feche e abra novamente o terminal e o editor.** Confira:
+### Adicione a pasta manualmente, se necessário
+
+Se a configuração automática falhar ou você tiver desmarcado a opção, use o caminho exibido pelo instalador.
+
+1. No menu Iniciar, pesquise **Editar as variáveis de ambiente do sistema** e abra **Variáveis de Ambiente**.
+2. Em **Variáveis de usuário**, selecione `Path` e clique em **Editar**. Se `Path` ainda não existir, clique em **Novo** nessa seção e crie a variável `Path` com o caminho da pasta `bin`.
+3. No editor do `Path`, clique em **Novo** e adicione a pasta `bin`, caso ela ainda não esteja na lista. Preserve as outras entradas.
+4. Confirme com **OK** nas janelas abertas.
+
+### Reinicie o Windows
+
+Depois de adicionar a pasta ao PATH, pelo instalador ou manualmente, conclua a instalação, salve seu trabalho e **reinicie o Windows**. Em seguida, abra o PowerShell e confira:
 
 ```powershell
+Get-Command verman
 verman --version
 ```
 
@@ -37,9 +49,7 @@ Uma instalação sem a opção global só adiciona a versão à lista de instala
 
 ## Se não funcionar
 
-1. Confira se `C:\verman\bin` está no PATH do usuário.
-2. Reabra o terminal e o editor. Se ainda não reconhecer os comandos ou mostrar a versão antiga, **reinicie o PC** e teste novamente.
-3. Se persistir, execute `verman doctor php`. Para configurar o PATH depois, execute novamente o instalador e marque essa opção.
+Se o Windows não encontrar `verman` após o reinício, confira se o PATH do usuário contém a pasta `bin` do destino escolhido. Se encontrar o Verman e mostrar outra versão de uma ferramenta, use `verman doctor php` e `Get-Command php -All` para conferir a ordem de resolução. Entradas do PATH do sistema podem ter prioridade sobre os shims. Nesse caso, `verman exec -- php -v` usa a versão selecionada.
 
 O desktop precisa de WebView2; o instalador avisa se estiver ausente. O PHP pode precisar do Visual C++ Redistributable x64. Para erros de certificado SSL/TLS, veja a seção de PHP em [Ferramentas e dependências](FERRAMENTAS.md). Para trocar o Python, desative o venv/Conda primeiro.
 
